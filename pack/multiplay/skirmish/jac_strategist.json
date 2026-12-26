@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_strategist.js",
+    "name": "JAC Strategist",
+    "tip": "Responds to visible threats and regroups."
+  }
+}

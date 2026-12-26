@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_armorer.js",
+    "name": "JAC Armorer",
+    "tip": "Pursues vehicle armor, upgraded bodies and stronger propulsion."
+  }
+}

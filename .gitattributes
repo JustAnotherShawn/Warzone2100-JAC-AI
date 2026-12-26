@@ -1,0 +1,7 @@
+* text=auto eol=lf
+pack/** -text
+*.png -text
+*.wz -text
+
+*.patch -text -diff
+*.wz -diff

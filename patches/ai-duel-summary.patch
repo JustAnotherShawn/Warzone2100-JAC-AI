@@ -1,0 +1,419 @@
+diff --git a/tests/aibench/README.md b/tests/aibench/README.md
+new file mode 100644
+index 0000000..f43174e
+--- /dev/null
++++ b/tests/aibench/README.md
+@@ -0,0 +1,48 @@
++# Summarizing AI skirmish duels
++
++Run this offline check after a batch of automated two-bot skirmishes. It uses the
++existing game history log. No engine changes, match database or Python packages
++are required.
++
++## Collect and compare
++
++1. Set up a skirmish with two AI opponents on different teams. Add
++   `--gamelog-output=log --gamelog-outputkey=playerindex` to your usual game
++   command. Use the default output naming. Keep a complete log for each match.
++2. Keep the game build, script revisions and match settings fixed for a batch.
++   Swap starting positions and repeat. Use separate directories for different
++   builds, platforms, mod contents or AI revisions, even if the names match.
++3. From the source root, pass the directory or individual log files to Python 3.
++
++```sh
++python3 tests/aibench/summary.py path/to/batch > results.json
++python3 tests/aibench/test_summary.py
++```
++
++Directories are searched recursively for `gamelog_*.log`. Only the final
++`__REPORTextended__` record supplies results. Game log versions 12 and 13 are
++supported. See [GameStoryLogger](../../src/gamehistorylogger.cpp) and the
++[skirmish end conditions](../../data/mp/multiplay/script/rules/endconditions.js).
++
++## Reading the report
++
++The output format is `wz-ai-duels/1`. The top-level `matches` counts all accepted
++games. Each entry in `groups` holds one game version, map, match configuration
++and pair of opponents. The first opponent occupies the lower starting position,
++regardless of the player index or array order. Each opponent is identified by
++script name, numeric difficulty, faction and position. Swapped starts get
++separate groups. A missing map hash appears as null.
++
++Each group's `matches` equals `firstWins + secondWins + timeouts + bothLost`.
++A time limit takes precedence over player state. A non-timeout ending with
++both players marked as losers is counted separately. No winner is inferred
++from score, unit counts or oil rigs. Check sample sizes and both starts before
++drawing conclusions. The log cannot establish a map's oil category or a
++universal difficulty ranking.
++
++The command exits with an error and emits no summary for a malformed final
++report, an incomplete or ambiguous result, a session marked as cheated, an
++unsupported matchup or a duplicate match. Duplicates share the same group,
++start timestamp and end timestamp. Resolve these cases before reporting and
++record exclusions with the benchmark. The output omits player names, keys,
++timestamps and input filenames. Check map, mod and script names before sharing.
+diff --git a/tests/aibench/summary.py b/tests/aibench/summary.py
+new file mode 100644
+index 0000000..bdd6777
+--- /dev/null
++++ b/tests/aibench/summary.py
+@@ -0,0 +1,197 @@
++# SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-WZ2100-GPL-3.0-Section-7-1.0-or-later
++#
++# This file is part of Warzone 2100.
++# Copyright (C) 2026  Warzone 2100 Project (https://github.com/Warzone2100)
++#
++# Warzone 2100 is free software: you can redistribute it and/or modify
++# it under the terms of the GNU General Public License as published by
++# the Free Software Foundation, either version 3 of the License, or
++# (at your option) any later version.
++#
++# Additional terms under Section 7 of the GNU General Public License
++# version 3 apply to this file: version 1.0 of the Warzone 2100
++# additional terms, or (at your option) any later version, as published
++# by the Warzone 2100 Project. They are provided in COPYING.SECTION7 in
++# the top-level directory of the source distribution. This notice must
++# be kept intact.
++#
++# Warzone 2100 is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++# GNU General Public License for more details.
++#
++# You should have received a copy of the GNU General Public License
++# along with Warzone 2100. If not, see <https://www.gnu.org/licenses/>.
++
++"""Summarize completed one-on-one AI skirmishes from GameStoryLogger files."""
++
++import argparse
++import json
++from collections import Counter
++from pathlib import Path
++
++
++START = "__REPORTextended__"
++END = "__ENDREPORTextended__"
++SETTINGS = ("baseType", "alliancesType", "powerType", "scavengers", "multiTechLevel",
++            "gameLimit", "idleTime", "maxPlayers")
++
++
++def integer(value, field):
++    if type(value) is not int or value < 0:
++        raise ValueError("invalid " + field)
++    return value
++
++
++def text(value, field):
++    if not isinstance(value, str) or not value.strip():
++        raise ValueError("invalid " + field)
++    return value
++
++
++def final_report(lines):
++    """Use the final report only. Frames do not establish a winner."""
++    final = None
++    for number, line in enumerate(lines, 1):
++        line = line.strip()
++        if not line:
++            continue
++        if final is not None:
++            raise ValueError("more data after the final report")
++        if line.startswith("__REPORT__") and line.endswith("__ENDREPORT__"):
++            continue
++        if not line.startswith(START) or not line.endswith(END):
++            raise ValueError(f"unexpected or incomplete record on line {number}")
++        final = json.loads(line[len(START):-len(END)])
++        if not isinstance(final, dict):
++            raise ValueError("invalid final report")
++    if final is None:
++        raise ValueError("missing final report")
++    return final
++
++
++def match(report):
++    version = integer(report.get("JSONversion"), "JSONversion")
++    if version not in (12, 13):
++        raise ValueError(f"unsupported game log version {version}")
++    game = report.get("game")
++    players = report.get("playerData")
++    if not isinstance(game, dict) or not isinstance(players, list):
++        raise ValueError("missing game or player data")
++    if game.get("cheated") is not False:
++        raise ValueError("expected a game without cheats (cheated=false)")
++    if type(game.get("timeout")) is not bool:
++        raise ValueError("missing or invalid timeout flag")
++    duration = integer(report.get("gameTime"), "gameTime")
++    if duration != integer(game.get("timeGameEnd"), "timeGameEnd"):
++        raise ValueError("inconsistent end time")
++
++    settings = {k: integer(game.get(k), k) for k in SETTINGS}
++    if game["timeout"] != (0 < settings["gameLimit"] <= duration):
++        raise ValueError("timeout disagrees with the time limit")
++    if not isinstance(game.get("mods"), str):
++        raise ValueError("invalid mod list")
++    group = {
++        "logVersion": version,
++        "version": text(game.get("version"), "version"),
++        "mapName": text(game.get("mapName"), "mapName"),
++        "mapHash": text(game["mapHash"], "mapHash") if "mapHash" in game else None,
++        "mods": game["mods"],
++        "settings": settings,
++    }
++
++    bots = []
++    for player in players:
++        if not isinstance(player, dict):
++            raise ValueError("invalid player data")
++        state = player.get("usertype")
++        if "ai" not in player and state in ("", "spectator"):
++            continue
++        ai = player.get("ai")
++        if not isinstance(ai, dict):
++            raise ValueError("expected only AI opponents")
++        script = text(ai.get("scriptName"), "AI script")
++        if script == "<unknown ai>":
++            raise ValueError("unidentified AI")
++        if state not in ("winner", "loser", "contender", "fighter"):
++            raise ValueError("unknown AI result")
++        bots.append({
++            "script": script,
++            "difficulty": integer(ai.get("difficulty"), "difficulty"),
++            "position": integer(player.get("position"), "position"),
++            "index": integer(player.get("index"), "index"),
++            "team": integer(player.get("team"), "team"),
++            "faction": integer(player.get("faction"), "faction"),
++            "state": state,
++        })
++    if len(bots) != 2:
++        raise ValueError("expected exactly two AI opponents")
++    # Either player index or player position can key the array.
++    bots.sort(key=lambda bot: bot["position"])
++    first, second = bots
++    if first["position"] == second["position"] or second["position"] >= game["maxPlayers"]:
++        raise ValueError("invalid starting positions")
++    if first["index"] == second["index"] or first["team"] == second["team"]:
++        raise ValueError("expected distinct players on different teams")
++    # Allocation order and team numbers do not identify a starting position.
++    for bot in bots:
++        del bot["index"], bot["team"]
++    states = first.pop("state"), second.pop("state")
++    group.update(first=first, second=second)
++    if game["timeout"]:
++        outcome = "timeouts"
++    elif states == ("winner", "loser"):
++        outcome = "firstWins"
++    elif states == ("loser", "winner"):
++        outcome = "secondWins"
++    elif states == ("loser", "loser"):
++        outcome = "bothLost"
++    else:
++        raise ValueError("no conclusive result or timeout")
++    return group, outcome
++
++
++def summarize(paths):
++    groups = {}
++    seen = set()
++    for path in paths:
++        try:
++            with path.open(encoding="utf-8-sig") as stream:
++                report = final_report(stream)
++            group, outcome = match(report)
++            key = json.dumps(group, sort_keys=True)
++            identity = (key, integer(report["game"].get("startDate"), "startDate"),
++                        integer(report.get("endDate"), "endDate"))
++            if identity in seen:
++                raise ValueError("duplicate match")
++            seen.add(identity)
++            if key not in groups:
++                groups[key] = group, Counter(firstWins=0, secondWins=0, timeouts=0, bothLost=0)
++            groups[key][1][outcome] += 1
++        except (OSError, ValueError) as error:
++            raise ValueError(f"{path}: {error}") from error
++    rows = []
++    for key in sorted(groups):
++        group, counts = groups[key]
++        rows.append(dict(group, matches=sum(counts.values()), **counts))
++    return {"format": "wz-ai-duels/1", "matches": len(seen), "groups": rows}
++
++
++def logs(paths):
++    for path in paths:
++        if path.is_dir():
++            files = sorted(path.rglob("gamelog_*.log"))
++            if not files:
++                raise ValueError(f"{path}: no game logs found")
++            yield from files
++        else:
++            yield path
++
++
++if __name__ == "__main__":
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("paths", nargs="+", type=Path, help="log files or directories to search")
++    try:
++        print(json.dumps(summarize(logs(parser.parse_args().paths)), indent=2))
++    except ValueError as error:
++        parser.error(str(error))
+diff --git a/tests/aibench/test_summary.py b/tests/aibench/test_summary.py
+new file mode 100644
+index 0000000..2c063f1
+--- /dev/null
++++ b/tests/aibench/test_summary.py
+@@ -0,0 +1,156 @@
++# SPDX-License-Identifier: GPL-3.0-or-later WITH AdditionRef-WZ2100-GPL-3.0-Section-7-1.0-or-later
++#
++# This file is part of Warzone 2100.
++# Copyright (C) 2026  Warzone 2100 Project (https://github.com/Warzone2100)
++#
++# Warzone 2100 is free software: you can redistribute it and/or modify
++# it under the terms of the GNU General Public License as published by
++# the Free Software Foundation, either version 3 of the License, or
++# (at your option) any later version.
++#
++# Additional terms under Section 7 of the GNU General Public License
++# version 3 apply to this file: version 1.0 of the Warzone 2100
++# additional terms, or (at your option) any later version, as published
++# by the Warzone 2100 Project. They are provided in COPYING.SECTION7 in
++# the top-level directory of the source distribution. This notice must
++# be kept intact.
++#
++# Warzone 2100 is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
++# GNU General Public License for more details.
++#
++# You should have received a copy of the GNU General Public License
++# along with Warzone 2100. If not, see <https://www.gnu.org/licenses/>.
++
++"""Regression cases for the offline duel summarizer. No game or downloads required."""
++
++import json
++import tempfile
++import unittest
++from pathlib import Path
++
++from summary import END, START, logs, summarize
++
++
++def bot(index, position, script, state):
++    return {
++        "name": "not-for-output",
++        "publicKey": "private-field",
++        "ai": {"scriptName": script, "difficulty": 2},
++        "index": index, "position": position, "team": index, "faction": 0, "usertype": state,
++    }
++
++
++def report(stamp=1):
++    return {
++        "JSONversion": 12, "gameTime": 420000, "endDate": stamp + 100,
++        "game": {
++            "version": "4.7.0", "mapName": "Example", "startDate": stamp,
++            "alliancesType": 0, "baseType": 0, "multiTechLevel": 1, "idleTime": 0,
++            "scavengers": 0, "powerType": 1, "maxPlayers": 4, "mods": "",
++            "timeGameEnd": 420000, "gameLimit": 600000, "timeout": False, "cheated": False,
++        },
++        "playerData": [
++            {"usertype": "spectator"}, bot(1, 1, "second.js", "loser"),
++            bot(2, 0, "first.js", "winner"), {"usertype": ""},
++        ],
++    }
++
++
++class SummaryTest(unittest.TestCase):
++    def setUp(self):
++        tmp = tempfile.TemporaryDirectory()
++        self.addCleanup(tmp.cleanup)
++        self.folder = Path(tmp.name)
++        self.count = 0
++
++    def write(self, data):
++        self.count += 1
++        path = self.folder / f"gamelog_{self.count}.log"
++        if not isinstance(data, str):
++            data = "__REPORT__{}__ENDREPORT__\n" + START + json.dumps(data) + END + "\n"
++        path.write_text(data, encoding="utf-8")
++        return path
++
++    def test_position_is_not_the_array_index(self):
++        a, b = report(), report(2)
++        b["playerData"].reverse()
++        for player in b["playerData"]:
++            if "ai" in player:
++                player["usertype"] = "loser" if player["position"] == 0 else "winner"
++        inputs = [self.write(a), self.write(b)]
++        result = summarize(inputs)
++        self.assertEqual(result, summarize(reversed(inputs)))
++        self.assertEqual(result["matches"], 2)
++        group, = result["groups"]
++        self.assertEqual(group["first"]["script"], "first.js")
++        self.assertEqual((group["firstWins"], group["secondWins"]), (1, 1))
++        self.assertNotIn("not-for-output", json.dumps(result))
++        self.assertNotIn("private-field", json.dumps(result))
++
++    def test_do_not_pool_different_conditions(self):
++        self.write(report())
++        for key, value in (("mapName", "Other"), ("mapHash", "abc"), ("version", "next"),
++                           ("powerType", 2), ("mods", "other"), ("gameLimit", 0)):
++            case = report()
++            case["game"][key] = value
++            self.write(case)
++        changed = report()
++        changed["JSONversion"] = 13
++        self.write(changed)
++        for key, value in (("scriptName", "third.js"), ("difficulty", 1)):
++            case = report()
++            case["playerData"][1]["ai"][key] = value
++            self.write(case)
++        swapped = report()
++        swapped["playerData"][1]["position"] = 0
++        swapped["playerData"][2]["position"] = 1
++        self.write(swapped)
++        self.assertEqual(len(summarize(logs([self.folder]))["groups"]), self.count)
++
++    def test_timeout_and_simultaneous_losses(self):
++        for stamp, state in enumerate(("contender", "fighter", "loser")):
++            case = report(stamp)
++            for p in case["playerData"][1:3]:
++                p["usertype"] = state
++            if state != "loser":
++                case["gameTime"] = case["game"]["timeGameEnd"] = 600001
++                case["game"]["timeout"] = True
++            self.write(case)
++        group, = summarize(logs([self.folder]))["groups"]
++        self.assertEqual((group["timeouts"], group["bothLost"]), (2, 1))
++        self.assertEqual((group["firstWins"], group["secondWins"]), (0, 0))
++
++    def test_reject_indeterminate_or_unsupported_results(self):
++        bad = [
++            ("game", "timeout", 1), ("game", "timeout", True),
++            ("game", "timeGameEnd", 4000), ("game", "cheated", True),
++            ("game", "mapName", ""), ("game", "gameLimit", -1),
++            ("bot", "position", 0), ("bot", "position", 4),
++            ("bot", "usertype", "winner"), ("bot", "usertype", "contender"),
++            ("bot", "ai", None), ("bot", "ai", {"scriptName": "", "difficulty": 1}),
++            ("bot", "team", 2), ("bot", "index", 2),
++            ("root", "JSONversion", 14), ("root", "playerData", []),
++        ]
++        for field, key, value in bad:
++            with self.subTest(field=field, key=key, value=value):
++                case = report()
++                part = {"root": case, "game": case["game"], "bot": case["playerData"][1]}
++                part[field][key] = value
++                with self.assertRaises(ValueError):
++                    summarize([self.write(case)])
++
++    def test_reject_copies_and_incomplete_logs(self):
++        whole = self.write(report())
++        with self.assertRaisesRegex(ValueError, "duplicate match"):
++            summarize([whole, self.write(report())])
++        line = whole.read_text(encoding="utf-8")
++        for data in ("", "__REPORT__{}__ENDREPORT__", START + "{", START + "null" + END,
++                     START + "{bad}" + END, line + line, line + "tail"):
++            with self.subTest(data=data[:20]), self.assertRaises(ValueError):
++                summarize([whole, self.write(data)])
++
++
++if __name__ == "__main__":
++    unittest.main()

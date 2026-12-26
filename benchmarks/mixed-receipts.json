@@ -1,0 +1,1526 @@
+{
+  "final24-04": [
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 1,
+      "version": "2.0.0",
+      "commander": "industrialist",
+      "style": "industrialist",
+      "seed": 497712,
+      "inputs": {
+        "urban": 1,
+        "x": 0.328125,
+        "y": 0.0625
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.43934961369761083,
+      "selection": "top"
+    },
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 2,
+      "version": "2.0.0",
+      "commander": "armorer",
+      "style": "armorer",
+      "seed": 724656,
+      "inputs": {
+        "urban": 1,
+        "x": 0.515625,
+        "y": 0.8046875
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.45151002990420563,
+      "selection": "top"
+    },
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 3,
+      "version": "2.0.0",
+      "commander": "quartermaster",
+      "style": "quartermaster",
+      "seed": 676469,
+      "inputs": {
+        "urban": 1,
+        "x": 0.1328125,
+        "y": 0.3984375
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.44079266183519455,
+      "selection": "top"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 140002,
+      "me": 1,
+      "inputs": {
+        "ready": 0.1111111111111111,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.8208654810497266
+    },
+    {
+      "tag": "JACORDER",
+      "at": 142502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.125,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.8157027397176331
+    },
+    {
+      "tag": "JACORDER",
+      "at": 155002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.16666666666666666,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.7995258146778353
+    },
+    {
+      "tag": "JACORDER",
+      "at": 260002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.8333333333333334,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.598687660112452
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 260002,
+      "me": 3,
+      "mode": "attack",
+      "wave": 1,
+      "force": 5,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 277502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.75,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.5374298453437496
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 277502,
+      "me": 2,
+      "mode": "attack",
+      "wave": 1,
+      "force": 6,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 500002,
+      "me": 1,
+      "inputs": {
+        "ready": 0.3333333333333333,
+        "baseThreat": 1,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "defend"
+      ],
+      "from": "muster",
+      "action": "defend",
+      "kind": "switch",
+      "score": 0.9746672967731284
+    },
+    {
+      "tag": "JACORDER",
+      "at": 810002,
+      "me": 2,
+      "inputs": {
+        "ready": 0.375,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.7031827112198086
+    },
+    {
+      "tag": "JACORDER",
+      "at": 952502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.75,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.5374298453437496
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 952502,
+      "me": 2,
+      "mode": "attack",
+      "wave": 2,
+      "force": 6,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 975002,
+      "me": 2,
+      "inputs": {
+        "ready": 0.625,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.559097471902393
+    },
+    {
+      "tag": "JACORDER",
+      "at": 1035002,
+      "me": 2,
+      "inputs": {
+        "ready": 0.375,
+        "baseThreat": 1,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "defend"
+      ],
+      "from": "muster",
+      "action": "defend",
+      "kind": "switch",
+      "score": 0.9746672967731284
+    }
+  ],
+  "cross24-04": [
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 1,
+      "version": "2.0.0",
+      "commander": "industrialist",
+      "style": "industrialist",
+      "seed": 686646,
+      "inputs": {
+        "urban": 0,
+        "x": 0.078125,
+        "y": 0.921875
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.5304860045834455,
+      "selection": "top"
+    },
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 2,
+      "version": "2.0.0",
+      "commander": "armorer",
+      "style": "armorer",
+      "seed": 709921,
+      "inputs": {
+        "urban": 0,
+        "x": 0.921875,
+        "y": 0.921875
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.5427862353724342,
+      "selection": "top"
+    },
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 3,
+      "version": "2.0.0",
+      "commander": "quartermaster",
+      "style": "quartermaster",
+      "seed": 786967,
+      "inputs": {
+        "urban": 0,
+        "x": 0.921875,
+        "y": 0.078125
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.5319799170027396,
+      "selection": "top"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 142502,
+      "me": 1,
+      "inputs": {
+        "ready": 0.1111111111111111,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.8208654810497266
+    },
+    {
+      "tag": "JACORDER",
+      "at": 147502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.125,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.8157027397176331
+    },
+    {
+      "tag": "JACORDER",
+      "at": 152502,
+      "me": 3,
+      "inputs": {
+        "ready": 0.16666666666666666,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.7995258146778353
+    },
+    {
+      "tag": "JACORDER",
+      "at": 287502,
+      "me": 3,
+      "inputs": {
+        "ready": 0.8333333333333334,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.598687660112452
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 287502,
+      "me": 3,
+      "mode": "attack",
+      "wave": 1,
+      "force": 5,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 365002,
+      "me": 2,
+      "inputs": {
+        "ready": 0.75,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.5374298453437496
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 365002,
+      "me": 2,
+      "mode": "attack",
+      "wave": 1,
+      "force": 6,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 390002,
+      "me": 1,
+      "inputs": {
+        "ready": 0.7777777777777778,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.5580701058739532
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 390002,
+      "me": 1,
+      "mode": "attack",
+      "wave": 1,
+      "force": 7,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 402502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.625,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.559097471902393
+    },
+    {
+      "tag": "JACORDER",
+      "at": 412502,
+      "me": 1,
+      "inputs": {
+        "ready": 0.5555555555555556,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.6013542725004971
+    },
+    {
+      "tag": "JACORDER",
+      "at": 415002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.5,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.6341355910108007
+    },
+    {
+      "tag": "JACORDER",
+      "at": 465002,
+      "me": 1,
+      "inputs": {
+        "ready": 0.7777777777777778,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.5580701058739532
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 465002,
+      "me": 1,
+      "mode": "attack",
+      "wave": 2,
+      "force": 7,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 557502,
+      "me": 3,
+      "inputs": {
+        "ready": 0.8333333333333334,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.598687660112452
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 557502,
+      "me": 3,
+      "mode": "attack",
+      "wave": 2,
+      "force": 5,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 602502,
+      "me": 3,
+      "inputs": {
+        "ready": 0.5,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.6341355910108007
+    },
+    {
+      "tag": "JACORDER",
+      "at": 692502,
+      "me": 3,
+      "inputs": {
+        "ready": 0,
+        "baseThreat": 1,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "defend"
+      ],
+      "from": "muster",
+      "action": "defend",
+      "kind": "switch",
+      "score": 0.9746672967731284
+    },
+    {
+      "tag": "JACORDER",
+      "at": 905002,
+      "me": 2,
+      "inputs": {
+        "ready": 0.125,
+        "baseThreat": 1,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "defend"
+      ],
+      "from": "muster",
+      "action": "defend",
+      "kind": "switch",
+      "score": 0.9746672967731284
+    }
+  ],
+  "final24-10": [
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 1,
+      "version": "2.0.0",
+      "commander": "spearhead",
+      "style": "spearhead",
+      "seed": 231647,
+      "inputs": {
+        "urban": 1,
+        "x": 0.328125,
+        "y": 0.0625
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.43934961369761083,
+      "selection": "top"
+    },
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 2,
+      "version": "2.0.0",
+      "commander": "mechanic",
+      "style": "mechanic",
+      "seed": 516912,
+      "inputs": {
+        "urban": 1,
+        "x": 0.515625,
+        "y": 0.8046875
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.45151002990420563,
+      "selection": "top"
+    },
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 3,
+      "version": "2.0.0",
+      "commander": "saboteur",
+      "style": "saboteur",
+      "seed": 83980,
+      "inputs": {
+        "urban": 1,
+        "x": 0.1328125,
+        "y": 0.3984375
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.44079266183519455,
+      "selection": "weighted_draw"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 140002,
+      "me": 1,
+      "inputs": {
+        "ready": 0.14285714285714285,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.8088967064922961
+    },
+    {
+      "tag": "JACORDER",
+      "at": 142502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.2,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.7858349830425586
+    },
+    {
+      "tag": "JACORDER",
+      "at": 145002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.25,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.7640475997974661
+    },
+    {
+      "tag": "JACORDER",
+      "at": 205002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.75,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.5374298453437496
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 205002,
+      "me": 3,
+      "mode": "attack",
+      "wave": 1,
+      "force": 3,
+      "goal": "scout"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 240002,
+      "me": 2,
+      "inputs": {
+        "ready": 0.8,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.574442516811659
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 240002,
+      "me": 2,
+      "mode": "attack",
+      "wave": 1,
+      "force": 4,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 265002,
+      "me": 1,
+      "inputs": {
+        "ready": 1,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.7109495026250039
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 265002,
+      "me": 1,
+      "mode": "attack",
+      "wave": 1,
+      "force": 7,
+      "goal": "scout"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 322502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.6,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.574442516811659
+    },
+    {
+      "tag": "JACORDER",
+      "at": 360002,
+      "me": 2,
+      "inputs": {
+        "ready": 0.8,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.574442516811659
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 360002,
+      "me": 2,
+      "mode": "attack",
+      "wave": 2,
+      "force": 4,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 375002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.5,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.6341355910108007
+    },
+    {
+      "tag": "JACORDER",
+      "at": 395002,
+      "me": 3,
+      "inputs": {
+        "ready": 1,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.7109495026250039
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 395002,
+      "me": 3,
+      "mode": "attack",
+      "wave": 2,
+      "force": 4,
+      "goal": "scout"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 412502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.6,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.574442516811659
+    },
+    {
+      "tag": "JACORDER",
+      "at": 450002,
+      "me": 2,
+      "inputs": {
+        "ready": 0.8,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.574442516811659
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 450002,
+      "me": 2,
+      "mode": "attack",
+      "wave": 3,
+      "force": 4,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 457502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.6,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.574442516811659
+    },
+    {
+      "tag": "JACORDER",
+      "at": 480002,
+      "me": 2,
+      "inputs": {
+        "ready": 0.2,
+        "baseThreat": 1,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "defend"
+      ],
+      "from": "muster",
+      "action": "defend",
+      "kind": "switch",
+      "score": 0.9746672967731284
+    },
+    {
+      "tag": "JACORDER",
+      "at": 810002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.5,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.6341355910108007
+    },
+    {
+      "tag": "JACORDER",
+      "at": 825002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.75,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.5374298453437496
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 825002,
+      "me": 3,
+      "mode": "attack",
+      "wave": 3,
+      "force": 3,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 910002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.5,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.6341355910108007
+    },
+    {
+      "tag": "JACORDER",
+      "at": 925002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.75,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.5374298453437496
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 925002,
+      "me": 3,
+      "mode": "attack",
+      "wave": 4,
+      "force": 3,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 1165002,
+      "me": 1,
+      "inputs": {
+        "ready": 0.5714285714285714,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.5918041265003307
+    },
+    {
+      "tag": "JACORDER",
+      "at": 1170002,
+      "me": 3,
+      "inputs": {
+        "ready": 0.5,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.6341355910108007
+    },
+    {
+      "tag": "JACORDER",
+      "at": 1185002,
+      "me": 3,
+      "inputs": {
+        "ready": 1,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.7109495026250039
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 1185002,
+      "me": 3,
+      "mode": "attack",
+      "wave": 5,
+      "force": 4,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 1320002,
+      "me": 1,
+      "inputs": {
+        "ready": 0.7142857142857143,
+        "baseThreat": 1,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "defend"
+      ],
+      "from": "muster",
+      "action": "defend",
+      "kind": "switch",
+      "score": 0.9746672967731284
+    }
+  ],
+  "cross24-10": [
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 1,
+      "version": "2.0.0",
+      "commander": "spearhead",
+      "style": "spearhead",
+      "seed": 266760,
+      "inputs": {
+        "urban": 0,
+        "x": 0.078125,
+        "y": 0.921875
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.5304860045834455,
+      "selection": "top"
+    },
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 2,
+      "version": "2.0.0",
+      "commander": "mechanic",
+      "style": "mechanic",
+      "seed": 870356,
+      "inputs": {
+        "urban": 0,
+        "x": 0.921875,
+        "y": 0.921875
+      },
+      "plan": "MC",
+      "reason": "best_utility",
+      "score": 0.5427862353724342,
+      "selection": "top"
+    },
+    {
+      "tag": "JACAI",
+      "at": 2,
+      "me": 3,
+      "version": "2.0.0",
+      "commander": "saboteur",
+      "style": "saboteur",
+      "seed": 629391,
+      "inputs": {
+        "urban": 0,
+        "x": 0.921875,
+        "y": 0.078125
+      },
+      "plan": "FR",
+      "reason": "best_utility",
+      "score": 0.365804995323078,
+      "selection": "weighted_draw"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 142502,
+      "me": 1,
+      "inputs": {
+        "ready": 0.14285714285714285,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.8088967064922961
+    },
+    {
+      "tag": "JACORDER",
+      "at": 142502,
+      "me": 3,
+      "inputs": {
+        "ready": 0.25,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.7640475997974661
+    },
+    {
+      "tag": "JACORDER",
+      "at": 147502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.2,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "muster",
+      "action": "muster",
+      "kind": "open",
+      "score": 0.7858349830425586
+    },
+    {
+      "tag": "JACORDER",
+      "at": 227502,
+      "me": 3,
+      "inputs": {
+        "ready": 0.75,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.5374298453437496
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 227502,
+      "me": 3,
+      "mode": "attack",
+      "wave": 1,
+      "force": 3,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 242502,
+      "me": 1,
+      "inputs": {
+        "ready": 0.8571428571428571,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.6157218243068519
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 242502,
+      "me": 1,
+      "mode": "attack",
+      "wave": 1,
+      "force": 6,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 305002,
+      "me": 2,
+      "inputs": {
+        "ready": 0.8,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.574442516811659
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 305002,
+      "me": 2,
+      "mode": "attack",
+      "wave": 1,
+      "force": 4,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 307502,
+      "me": 3,
+      "inputs": {
+        "ready": 0.5,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.6341355910108007
+    },
+    {
+      "tag": "JACORDER",
+      "at": 342502,
+      "me": 2,
+      "inputs": {
+        "ready": 0.6,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.574442516811659
+    },
+    {
+      "tag": "JACORDER",
+      "at": 557502,
+      "me": 3,
+      "inputs": {
+        "ready": 0.75,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "attack"
+      ],
+      "from": "muster",
+      "action": "attack",
+      "kind": "switch",
+      "score": 0.5374298453437496
+    },
+    {
+      "tag": "JACPLAN",
+      "at": 557502,
+      "me": 3,
+      "mode": "attack",
+      "wave": 2,
+      "force": 3,
+      "goal": "sighting"
+    },
+    {
+      "tag": "JACORDER",
+      "at": 562502,
+      "me": 3,
+      "inputs": {
+        "ready": 0.5,
+        "baseThreat": 0,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 1
+      },
+      "allowed": [
+        "muster"
+      ],
+      "from": "attack",
+      "action": "muster",
+      "kind": "forced",
+      "score": 0.6341355910108007
+    },
+    {
+      "tag": "JACORDER",
+      "at": 742502,
+      "me": 3,
+      "inputs": {
+        "ready": 0.25,
+        "baseThreat": 1,
+        "exposure": 0,
+        "inferior": 0,
+        "committed": 0
+      },
+      "allowed": [
+        "muster",
+        "defend"
+      ],
+      "from": "muster",
+      "action": "defend",
+      "kind": "switch",
+      "score": 0.9746672967731284
+    }
+  ]
+}

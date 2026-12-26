@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_vanguard.js",
+    "name": "JAC Vanguard",
+    "tip": "Sends three scouts out while the main force assembles."
+  }
+}

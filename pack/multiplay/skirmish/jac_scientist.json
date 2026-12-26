@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_scientist.js",
+    "name": "JAC Scientist",
+    "tip": "Invests in research before fielding a larger force."
+  }
+}

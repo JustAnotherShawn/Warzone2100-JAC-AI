@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_wildcard.js",
+    "name": "JAC Wildcard",
+    "tip": "Changes the target and size of each wave."
+  }
+}

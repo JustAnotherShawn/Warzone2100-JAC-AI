@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_architect.js",
+    "name": "JAC Architect",
+    "tip": "Builds its first defensive tower before expanding production when available."
+  }
+}

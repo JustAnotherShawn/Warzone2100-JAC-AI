@@ -1,0 +1,2070 @@
+diff --git a/data/mp/multiplay/skirmish/jac/LICENSE.txt b/data/mp/multiplay/skirmish/jac/LICENSE.txt
+new file mode 100644
+index 0000000..c89a424
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac/LICENSE.txt
+@@ -0,0 +1,21 @@
++MIT License
++
++Copyright (c) 2026 NeuraFrame Studio
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
+diff --git a/data/mp/multiplay/skirmish/jac/controller.js b/data/mp/multiplay/skirmish/jac/controller.js
+new file mode 100644
+index 0000000..d302461
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac/controller.js
+@@ -0,0 +1,354 @@
++// JAC skirmish commanders. All sensing and orders belong to this game script.
++// The trained opening rates four equipment families, not combat orders.
++include("/multiplay/skirmish/jac/runtime.js");
++const JAC_ROSTER = includeJSON("jac/roster.json");
++const JAC_BASE = {factory:"A0LightFactory",lab:"A0ResearchFacility",power:"A0PowerGenerator",
++    hq:"A0CommandCentre",oil:"A0ResourceExtractor",tower:"GuardTower1",repair:"A0RepairCentre3"};
++var jacSave = "";
++var jacState = {};
++// A second JAC brain applies designer-written utilities, with a separate legal set on each call.
++// Its scores are preferences. Only the four opening scores come from fitted match data.
++const JAC_DIRECTOR = (function(){
++    let brain=null;
++    function create(s) {
++        const file=includeJSON("jac/models/tactics.json");
++        if (!file||!file.meta||file.meta.id!=="field-director-1"||
++            file.features.join(",")!=="bias,ready,baseThreat,exposure,inferior,committed"||
++            Object.keys(file.options).sort().join(",")!=="attack,defend,muster")throw new Error("tactical_schema");
++        return new WzJAC.Brain(file,{wildcard:0,temperature:0.0001,rethink_every:s.timer/1000,
++            commit:jacStyle(s)==="strategist"?24:14,margin:.055},s.seed);
++    }
++    function restore(s) {
++        brain=create(s);
++        if(s.director){
++            const state=s.director;
++            if(!["attack","defend","muster"].includes(state.current) || !Number.isInteger(state.rng) ||
++                !Number.isFinite(state.next_think)||!Number.isFinite(state.last_switch))throw new Error("unknown_save");
++            brain.restore(state);
++        }
++    }
++    function choose(s,inputs,allowed) {
++        try {
++            if(!brain) restore(s);
++            const pick=WzJAC.decide(brain,inputs,gameTime/1000,allowed,true);
++            if(!allowed.includes(pick.action))throw new Error("illegal_order");
++            const state=brain.state();
++            state.story=state.story.slice(-3);
++            s.director=state;
++            if(pick.receipt){
++                jacTell("JACORDER",{inputs:inputs,allowed:allowed,from:s.mode,action:pick.action,
++                    kind:pick.receipt.kind,reason:pick.receipt.why,score:pick.receipt.score});
++            }
++            return pick.action;
++        } catch(e) {
++            if(!s.degraded)jacTell("JACFALLBACK",{reason:String(e).slice(0,100)});
++            s.degraded=true;
++            return allowed.includes("defend")?"defend":allowed.includes("attack")&&inputs.ready>=1?"attack":"muster";
++        }
++    }
++    return {restore:restore,choose:choose};
++}());
++
++// Clones have their own saved ID but inherit the source commander's special rules.
++function jacStyle(s) {return JAC_ROSTER[s.id].style || s.id;}
++function jacTell(tag, data) {
++    debug(tag+" "+JSON.stringify(Object.assign({at:gameTime,me:me},data)));
++}
++function jacOnMap(p) {
++    return !!p && Number.isInteger(p.x) && Number.isInteger(p.y) &&
++        p.x>=0 && p.y>=0 && p.x<mapWidth && p.y<mapHeight;
++}
++function jacPlan(seed, id) {
++    const c=JAC_ROSTER[id], legal=["FC","FR","MC","MR"];
++    try {
++        const home=startPositions[me];
++        if(!jacOnMap(home))throw new Error("missing_start");
++        const x={urban:mapName==="Sk-UrbanDuel"?1:0,x:home.x/mapWidth,y:home.y/mapHeight};
++        if (["Sk-UrbanDuel","Sk-Urban-Chaos"].indexOf(mapName)<0) throw new Error("outside_training_maps");
++        const file=includeJSON("jac/models/opening.json");
++        const m=file.format==="jac-game-brain/2"? file.model:file;
++        if (!m || m.features.join(",")!=="bias,urban,x,y" || Object.keys(m.options).sort().join(",")!==legal.join(",")) throw new Error("wrong_model");
++        if (![x.x,x.y].every(y=>Number.isFinite(y)&&y>=0&&y<=1)) throw new Error("missing_start");
++        const preferred={};preferred[c.plan]=1;
++        const profile={format:"jac-game-profile/1",id:id,name:c.name,base:c.profile,traits:{variety:c.style==="wildcard"?1:0},
++            prefer:preferred,avoid:{},timing:{}};
++        const b=new WzJAC.Brain(file,difficulty===EASY?"easy":difficulty===MEDIUM?"normal":"hard",seed,null,null,profile);
++        const p=WzJAC.decide(b,x,gameTime/1000,legal,true);
++        if (!p.receipt || legal.indexOf(p.action)<0) throw new Error("illegal_plan");
++        jacTell("JACAI",{version:WzJAC.VERSION,commander:id,style:c.style,seed:seed,inputs:x,plan:p.action,reason:p.receipt.why,score:p.receipt.score,selection:p.selection});
++        return p.action;
++    } catch (err) {
++        jacTell("JACFALLBACK",{commander:id,reason:String(err).slice(0,100),plan:c.plan});
++        return c.plan;
++    }
++}
++function eventStartLevel() {
++    if(jacState && jacState.started)return;
++    const ids=Object.keys(JAC_ROSTER).sort();
++    const seed=1+syncRandom(1000000);
++    const id=JAC_ID==="random"?ids[seed%ids.length]:JAC_ID;
++    jacState={started:true,id:id,seed:seed,plan:jacPlan(seed,id),timer:0,attackAt:0,wave:0,nextOrder:0,last:0,builds:0,trained:0,
++        studies:0,force:0,contact:null,mode:"muster",waypoint:0,patrol:0,raids:0};
++    jacState.timer=difficulty===EASY?4000:difficulty===MEDIUM?2500:1800;
++    setTimer("jacTick",jacState.timer);
++    jacTick();
++}
++function eventGameSaving() {jacSave=JSON.stringify(jacState);}
++function eventGameLoaded() {
++    let s;
++    try {
++        s=JSON.parse(jacSave||"{}");
++        if(s && s.attackAt===undefined)s.attackAt=0;
++        if (!s || !Object.keys(JAC_ROSTER).includes(s.id) || (JAC_ID!=="random" && s.id!==JAC_ID) ||
++            !["MC","MR","FC","FR"].includes(s.plan)|| ![1800,2500,4000].includes(s.timer)||
++            !Number.isInteger(s.seed)||s.seed<1||s.seed>1000000 || !["muster","attack","defend"].includes(s.mode) ||
++            s.started!==true || ![s.attackAt,s.wave,s.nextOrder,s.last,s.builds,s.trained,s.studies,s.waypoint,s.patrol,s.raids].every(v=>Number.isSafeInteger(v)&&v>=0) ||
++            (s.contact!==null && (!s.contact || !Number.isSafeInteger(s.contact.at) || s.contact.at<0 || s.contact.at>gameTime ||
++            !Number.isFinite(s.contact.x) || !Number.isFinite(s.contact.y) || s.contact.x<0 || s.contact.y<0 ||
++            s.contact.x>=mapWidth || s.contact.y>=mapHeight)))
++            throw new Error("unknown_state");
++        JAC_DIRECTOR.restore(s);
++    } catch(e) {
++        jacTell("JACFALLBACK",{reason:"invalid_saved_commander"});
++        return;
++    }
++    jacState=s;
++    removeTimer("jacTick");
++    setTimer("jacTick",s.timer);
++    jacTell("JACEVENT",{event:"restored",id:s.id,plan:s.plan});
++}
++function jacDist(a,b) {return Math.abs(a.x-b.x)+Math.abs(a.y-b.y);}
++function jacDone(list) {return list.filter(s=>s.status===BUILT);}
++function jacBuildings(trucks,c,home,buildings,base,money) {
++    const s=jacState;
++    const free=trucks.filter(t=>![DORDER_BUILD,DORDER_HELPBUILD,DORDER_LINEBUILD,DORDER_RTR].includes(t.order));
++    if(!free.length)return;
++    const left=buildings.filter(x=>x.status!==BUILT);
++    const oil=enumFeature(me,"OilResource").sort((a,b)=>jacDist(a,home)-jacDist(b,home)||a.id-b.id);
++    const claimed={};
++    function need(kind,n) {return base[kind].length<n && isStructureAvailable(JAC_BASE[kind],me);}
++    function put(t,kind,spot) {
++        if (claimed[kind] || !isStructureAvailable(JAC_BASE[kind],me))return false;
++        const dest=pickStructLocation(t,JAC_BASE[kind],spot.x,spot.y,2);
++        if(!jacOnMap(dest) || !droidCanReach(t,dest.x,dest.y))return false;
++        if(!orderDroidBuild(t,DORDER_BUILD,JAC_BASE[kind],dest.x,dest.y))return false;
++        s.builds++;claimed[kind]=1;return true;
++    }
++    for(let k=0;k<free.length;k++) {
++        const t=free[k];
++        if (need("factory",1)&&put(t,"factory",home))continue;
++        if (need("power",Math.max(1,Math.ceil(base.oil.length/4)))&&put(t,"power",home))continue;
++        if (need("hq",1)&&put(t,"hq",home))continue;
++        if (need("lab",1)&&put(t,"lab",home))continue;
++        // Finish a site when its builder has been lost.
++        if (left.length && k===0) {
++            const near=left.slice().sort((a,b)=>jacDist(a,t)-jacDist(b,t)||a.id-b.id)[0];
++            if (droidCanReach(t,near.x,near.y)&&orderDroidObj(t,DORDER_HELPBUILD,near))continue;
++        }
++        // Keep a recovery shop or the first guard post ahead of a second factory.
++        if(money>70 && c.style==="mechanic" && need("repair",1) && put(t,"repair",home))continue;
++        if(money>35 && c.style==="architect" && need("tower",1) && put(t,"tower",home))continue;
++        if (oil.length && isStructureAvailable(JAC_BASE.oil,me) && (k>0||base.oil.length<5||jacStyle(s)==="industrialist"||!left.length)) {
++            // Send only one crew long. The rest still secure the nearest free sites.
++            const outpost=c.style==="prospector" && k===0 && base.oil.length>=2;
++            const f=(outpost ? oil.slice().reverse() : oil).find(x=>!claimed[x.id]&&droidCanReach(t,x.x,x.y));
++            if(f && orderDroidBuild(t,DORDER_BUILD,JAC_BASE.oil,f.x,f.y)){claimed[f.id]=1;s.builds++;continue;}
++        }
++        if(money<30)continue;
++        if(need("lab",c.labs)&&jacStyle(s)==="scientist"&&put(t,"lab",home))continue;
++        const capacity=base.oil.length>=7?c.factories:Math.min(2,c.factories);
++        if(need("factory",capacity)&&put(t,"factory",home))continue;
++        if(need("lab",c.labs)&&put(t,"lab",home))continue;
++        if(need("tower",base.oil.length<6?Math.min(1,c.towers):c.towers)){
++            const sites=base.oil.slice().sort((a,b)=>jacDist(b,home)-jacDist(a,home)||a.id-b.id);
++            const by=base.tower.length===0?home:sites[base.tower.length%Math.max(1,sites.length)]||home;
++            if(put(t,"tower",by))continue;
++        }
++        if(need("repair",1)&&money>110)put(t,"repair",home);
++    }
++}
++function jacTech(labs,money) {
++    const s=jacState, flame=s.plan[0]==="F", rocket=s.plan[1]==="R";
++    const path=["R-Wpn-MG1Mk1"];
++    // Every research ID is from the 4.7.0 multiplayer research table.
++    const first={
++        mechanic:["R-Sys-Engineering01","R-Struc-RepairFacility"],
++        architect:["R-Defense-Tower01","R-Defense-Pillbox01"],
++        rocketeer:["R-Wpn-Rocket05-MiniPod","R-Wpn-Rocket01-LtAT"],
++        gunner:["R-Wpn-MG2Mk1","R-Wpn-MG-Damage01","R-Wpn-MG-ROF01","R-Wpn-MG3Mk1"],
++        firebrand:["R-Wpn-Flamer01Mk1","R-Wpn-Flamer-Damage01","R-Wpn-Flamer-ROF01"],
++        armorer:["R-Vehicle-Metals01","R-Vehicle-Body05","R-Vehicle-Prop-Halftracks","R-Vehicle-Metals02"],
++        warden:["R-Defense-Tower01"], sentinel:["R-Defense-Tower01","R-Defense-Pillbox01"],
++        quartermaster:["R-Sys-Engineering01","R-Struc-PowerModuleMk1"],
++        prospector:["R-Sys-Engineering01","R-Vehicle-Engine01"]
++    };
++    if(first[jacStyle(s)])path.push(...first[jacStyle(s)]);
++    path.push(flame?"R-Wpn-Flamer01Mk1":"R-Wpn-MG2Mk1","R-Sys-Engineering01");
++    if(jacStyle(s)==="scientist")path.push("R-Struc-Research-Upgrade01","R-Struc-Research-Upgrade02");
++    if(jacStyle(s)==="industrialist")path.push("R-Struc-PowerModuleMk1","R-Struc-Power-Upgrade01");
++    if(jacStyle(s)==="engineer")path.push("R-Defense-Tower01","R-Defense-Pillbox01");
++    path.push(rocket?"R-Wpn-Rocket05-MiniPod":"R-Wpn-Cannon1Mk1","R-Wpn-MG-Damage01","R-Vehicle-Metals01",
++        "R-Vehicle-Prop-Halftracks","R-Wpn-MG3Mk1","R-Vehicle-Body05","R-Struc-PowerModuleMk1","R-Defense-Tower01",
++        rocket?"R-Wpn-Rocket01-LtAT":"R-Wpn-Cannon2Mk1","R-Struc-RepairFacility","R-Vehicle-Metals02",
++        "R-Wpn-MG-Damage03","R-Wpn-MG-ROF01","R-Struc-Factory-Module","R-Wpn-MG4","R-Vehicle-Metals03");
++    for(const lab of labs) {
++        if(money<0||!structureIdle(lab))continue;
++        if(pursueResearch(lab,Array.from(new Set(path))))s.studies++;
++        else {
++            const choices=enumResearch();
++            if(choices.length && pursueResearch(lab,choices[0].id))s.studies++;
++        }
++    }
++}
++function jacProduce(base,trucks,army,c,money) {
++    const s=jacState;
++    const primary=s.plan[0]==="F"?["Flame2","Flame1Mk1"]:["MG4ROTARYMk1","MG3Mk1","MG2Mk1"];
++    const secondary=s.plan[1]==="R"?["Rocket-LtA-T","Rocket-Pod"]:["Cannon2A-TMk1","Cannon1Mk1"];
++    let builders=trucks.length;
++    let remaining=getDroidLimit(me)-enumDroid(me).length;
++    for(const f of jacDone(base.factory)){
++        const d=getDroidProduction(f);
++        if(d){remaining--;if(d.droidType===DROID_CONSTRUCT)builders++;}
++    }
++    for(const fac of jacDone(base.factory)) {
++        if(!structureIdle(fac)||money<0||remaining<=0)continue;
++        const reserveCrew=c.style==="quartermaster";
++        const cap=Math.min(getDroidLimit(me,DROID_CONSTRUCT),army.length>=6 || reserveCrew?c.trucks:Math.min(c.trucks,c.style==="industrialist"?5:4));
++        if(builders<cap && (army.length>=2 || builders<3 || (reserveCrew && builders<4))) {
++            if(buildDroid(fac,"Field crew","Body1REC","wheeled01",null,null,"Spade1Mk1")){builders++;remaining--;money-=60;continue;}
++        }
++        if (army.length>=(c.style==="quartermaster"?3:5) && money<c.reserve)continue;
++        const weapons=(s.trained%3===2?secondary.concat(primary):primary.concat(secondary)).concat(["MG1Mk1"]);
++        const specialists={
++            gunner:["MG4ROTARYMk1","MG3Mk1","MG2Mk1","MG1Mk1"],
++            rocketeer:["Rocket-LtA-T","Rocket-Pod"],
++            firebrand:["Flame2","Flame1Mk1"],
++            armorer:["Cannon2A-TMk1","Cannon1Mk1"]
++        };
++        // Keep every third vehicle on the opening plan for a mixed formation.
++        const choices=specialists[c.style] && s.trained%3!==2 ? specialists[c.style].concat(weapons) : weapons;
++        if(!choices.some(x=>componentAvailable(x)))continue;
++        const chassis=c.style==="gunner"?["Body1REC"]:["Body5REC","Body1REC"];
++        const wheels=c.style==="gunner"?["wheeled01"]:["HalfTrack","wheeled01"];
++        if(buildDroid(fac,"Patrol",chassis,wheels,null,null,Array.from(new Set(choices)))){
++            remaining--;money-=65;s.trained++;
++        }
++    }
++}
++
++function jacRaid(army,base,c,home) {
++    const s=jacState;
++    if(!army.length||s.nextOrder>gameTime)return;
++    s.nextOrder=gameTime+Math.round(520000/c.pace);
++    // All enemy queries explicitly require visibility. Last seen targets expire.
++    const seen=enumArea(0,0,mapWidth-1,mapHeight-1,ENEMIES,true).filter(o=>o.type===DROID||o.type===STRUCTURE);
++    const wells=jacDone(base.oil).sort((a,b)=>jacDist(b,home)-jacDist(a,home)||a.id-b.id);
++    const radius=c.style==="sentinel"?34:c.style==="engineer"?30:19;
++    const defend=seen.filter(o=>jacDist(o,home)<radius ||
++        (c.style==="warden" && wells.some(w=>jacDist(o,w)<12)))
++        .sort((a,b)=>jacDist(a,home)-jacDist(b,home)||a.id-b.id);
++    const near=seen.filter(o=>o.type===STRUCTURE);
++    const exposed=near.filter(o=>o.stattype===RESOURCE_EXTRACTOR);
++    const factories=near.filter(o=>o.stattype===FACTORY);
++    const builders=seen.filter(o=>o.type===DROID&&o.droidType===DROID_CONSTRUCT);
++    const power=near.filter(o=>o.stattype===POWER_GEN);
++    const economic=factories.length?factories:builders.length?builders:power;
++    const chosen={opportunist:exposed,saboteur:power,firebrand:builders,spearhead:factories}[c.style];
++    const prey=chosen&&chosen.length?chosen:economic.length?economic:near.length?near:seen;
++    if(prey.length) {
++        const target=prey.slice().sort((a,b)=>jacDist(army[0],a)-jacDist(army[0],b)||a.id-b.id)[0];
++        s.contact={at:gameTime,x:target.x,y:target.y};
++    }
++    if(s.contact && gameTime-s.contact.at>(c.style==="ranger"?15000:45000))s.contact=null;
++    // Start guesses are based only on our own position and map bounds.
++    const x=mapWidth-1-home.x,y=mapHeight-1-home.y;
++    const guesses=[{x:x,y:y},{x:home.x,y:y},{x:x,y:home.y}];
++    const waypoint=guesses[s.waypoint%guesses.length];
++    if(!prey.length && army.some(t=>jacDist(t,waypoint)<7))s.waypoint++;
++    const patrol = [{x:0.25,y:0.25},{x:0.75,y:0.75},{x:0.25,y:0.75},{x:0.75,y:0.25},{x:0.5,y:0.5}];
++    const search=patrol[Math.floor(gameTime/36000)%patrol.length];
++    const flank={x:Math.floor(mapWidth*search.x),y:Math.floor(mapHeight*search.y)};
++    if(s.contact && !prey.length && army.some(u=>jacDist(u,s.contact)<5))s.contact=null;
++    const need=c.style==="wildcard"?Math.max(2,c.wave-2)+(s.seed+s.wave*7)%8:c.wave;
++    const healthy=army.filter(t=>t.health>c.recover);
++    const bold=(c.style==="opportunist" && exposed.length>0) || (c.style==="saboteur" && power.length>0) ||
++        (c.style==="firebrand" && builders.length>0) || (c.style==="spearhead" && factories.length>0);
++    const caution=jacStyle(s)==="strategist"&&seen.filter(o=>o.type===DROID).length>healthy.length*1.3;
++    const legal=["muster"];
++    if(defend.length)legal.push("defend");
++    else if(!caution && (healthy.length>=Math.max(2,Math.ceil(need*.65))||bold))legal.push("attack");
++    const features={ready:Math.min(1.6,healthy.length/need),baseThreat:defend.length?1:0,exposure:bold?1:0,
++        inferior:caution?1:0,committed:s.mode==="attack"?1:0};
++    const next=JAC_DIRECTOR.choose(s,features,legal);
++    if(next==="attack"&&s.mode!=="attack"){
++        s.wave++;s.raids++;s.attackAt=gameTime;
++        jacTell("JACPLAN",{mode:next,wave:s.wave,force:healthy.length,goal:s.contact?"sighting":"scout"});
++    }
++    s.mode=next;
++    let sent=0;
++    for(const u of army){
++        if(u.health<=c.recover && jacDone(base.repair).length){if(u.order!==DORDER_RTR)orderDroid(u,DORDER_RTR);continue;}
++        let target=defend[0]||s.contact||waypoint;
++        if(s.mode==="muster" && sent>=(jacStyle(s)==="opportunist"?2:1))target=home;
++        if(s.mode==="muster" && sent===0 && !prey.length && !defend.length && gameTime<260000)
++            target={x:Math.floor(mapWidth/2),y:Math.floor(mapHeight/2)};
++        if(s.mode==="muster" && !defend.length){
++            if(c.style==="vanguard" && sent<3)
++                target=s.contact||guesses[sent];
++            if(c.style==="marshal")
++                target={x:Math.round(home.x*.75+mapWidth*.125),y:Math.round(home.y*.75+mapHeight*.125)};
++        }
++        if(jacStyle(s)==="wildcard" && !s.contact && s.mode==="attack"&&s.wave%2===0 && s.patrol<3) {
++            target={x:Math.floor(mapWidth/2),y:Math.floor(mapHeight/2)};s.patrol++;
++        }
++        if(s.mode==="attack" && gameTime>480000 && sent%5===4 && !defend.length)target=flank;
++        if(s.mode==="attack"&&jacStyle(s)==="engineer"&&army.length>=8&&sent>=army.length-2)target=home;
++        if(!defend.length){
++            // Different route and reserve rules use only our own base, terrain and sightings.
++            if(c.style==="sentinel" && sent<Math.min(3,Math.floor(army.length/2)))target=home;
++            if(c.style==="warden" && sent<2 && wells.length)target=wells[sent%wells.length];
++            if(c.style==="ranger" && !s.contact && sent<3){
++                const sector=patrol[(Math.floor(gameTime/20000)+sent)%patrol.length];
++                target={x:Math.floor(mapWidth*sector.x),y:Math.floor(mapHeight*sector.y)};
++            }
++            if(c.style==="pincer" && s.mode==="attack" && gameTime-s.attackAt<28000){
++                const goal=s.contact||waypoint;
++                target=sent%2?{x:home.x,y:goal.y}:{x:goal.x,y:home.y};
++            }
++            if(c.style==="spearhead"&&s.mode==="attack")target=s.contact||waypoint;
++        }
++        let nearby=null,range=8;
++        for(const o of seen) {
++            if(o.type!==DROID)continue;
++            const distance=jacDist(u,o);
++            if(distance<range || (distance===range&&nearby&&o.id<nearby.id)){range=distance;nearby=o;}
++        }
++        if(nearby && u.order!==DORDER_ATTACK){
++            orderDroidObj(u,DORDER_ATTACK,nearby);
++            sent++;
++            continue;
++        }
++        if(jacOnMap(target) && u.order!==DORDER_ATTACK && !(target===home && jacDist(home,u)<10) && droidCanReach(u,target.x,target.y))
++            orderDroidLoc(u,DORDER_SCOUT,target.x,target.y);
++        sent++;
++    }
++}
++function jacTick(){
++    const s=jacState,c=JAC_ROSTER[s.id];
++    if(!c||!jacOnMap(startPositions[me]))return;
++    const base={};
++    for (const k of Object.keys(JAC_BASE))base[k]=enumStruct(me,JAC_BASE[k]);
++    const home=startPositions[me],trucks=enumDroid(me,DROID_CONSTRUCT),army=enumDroid(me,DROID_WEAPON);
++    const cash=()=>playerPower(me)-queuedPower(me);
++    jacBuildings(trucks,c,home,enumStruct(me),base,cash());
++    if(c.style==="scientist")jacTech(jacDone(base.lab),cash());
++    jacProduce(base,trucks,army,c,cash());
++    if(c.style!=="scientist")jacTech(jacDone(base.lab),cash());
++    jacRaid(army,base,c,home);
++    if(gameTime>=s.last+60000){
++        s.last+=60000;
++        jacTell("JACEVENT",{id:s.id,plan:s.plan,mode:s.mode,builders:trucks.length,combat:army.length,
++            oil:jacDone(base.oil).length,factories:jacDone(base.factory).length,labs:jacDone(base.lab).length,
++            towers:jacDone(base.tower).length,trained:s.trained,research:s.studies,waves:s.wave,power:cash()});
++    }
++}
+diff --git a/data/mp/multiplay/skirmish/jac/models/opening.json b/data/mp/multiplay/skirmish/jac/models/opening.json
+new file mode 100644
+index 0000000..93ac309
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac/models/opening.json
+@@ -0,0 +1,43 @@
++{
++  "format": "jac-game-brain/1",
++  "kind": "win",
++  "features": [
++    "bias",
++    "urban",
++    "x",
++    "y"
++  ],
++  "options": {
++    "FC": [
++      -0.29814,
++      -0.11515,
++      -0.1351,
++      -0.12693
++    ],
++    "FR": [
++      -0.35437,
++      -0.27633,
++      -0.19069,
++      -0.2572
++    ],
++    "MC": [
++      0.07002,
++      -0.33628,
++      0.05863,
++      0.05152
++    ],
++    "MR": [
++      -0.11054,
++      -0.22512,
++      -0.20696,
++      0.12044
++    ]
++  },
++  "pace": 939,
++  "meta": {
++    "matches": 47,
++    "rows": 47,
++    "c": 0.5,
++    "holdout": 0
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac/models/tactics.json b/data/mp/multiplay/skirmish/jac/models/tactics.json
+new file mode 100644
+index 0000000..d6ac658
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac/models/tactics.json
+@@ -0,0 +1,42 @@
++{
++  "format": "jac-game-brain/1",
++  "kind": "win",
++  "features": [
++    "bias",
++    "ready",
++    "baseThreat",
++    "exposure",
++    "inferior",
++    "committed"
++  ],
++  "options": {
++    "muster": [
++      1.8,
++      -2.5,
++      -2,
++      -0.5,
++      1.1,
++      0
++    ],
++    "attack": [
++      -2.1,
++      3,
++      -2.8,
++      1.2,
++      -2.4,
++      0.45
++    ],
++    "defend": [
++      -0.35,
++      0,
++      4,
++      0,
++      0,
++      0
++    ]
++  },
++  "meta": {
++    "id": "field-director-1",
++    "origin": "Designer-authored utility scores. Not trained probabilities."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac/roster.json b/data/mp/multiplay/skirmish/jac/roster.json
+new file mode 100644
+index 0000000..5e6d927
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac/roster.json
+@@ -0,0 +1,362 @@
++{
++  "general": {
++    "name": "General",
++    "style": "general",
++    "tip": "Balanced formations and recovery.",
++    "profile": "general",
++    "plan": "MC",
++    "wave": 6,
++    "trucks": 5,
++    "factories": 2,
++    "labs": 2,
++    "towers": 1,
++    "reserve": 65,
++    "recover": 36,
++    "pace": 88
++  },
++  "warlord": {
++    "name": "Warlord",
++    "style": "warlord",
++    "tip": "Attacks early, then rebuilds between waves.",
++    "profile": "aggressor",
++    "plan": "FR",
++    "wave": 3,
++    "trucks": 4,
++    "factories": 3,
++    "labs": 1,
++    "towers": 0,
++    "reserve": 10,
++    "recover": 18,
++    "pace": 105
++  },
++  "industrialist": {
++    "name": "Industrialist",
++    "style": "industrialist",
++    "tip": "Secures oil and builds extra factories.",
++    "profile": "strategist",
++    "plan": "MC",
++    "wave": 9,
++    "trucks": 8,
++    "factories": 4,
++    "labs": 2,
++    "towers": 0,
++    "reserve": 115,
++    "recover": 30,
++    "pace": 76
++  },
++  "engineer": {
++    "name": "Engineer",
++    "style": "engineer",
++    "tip": "Protects the base and oil with towers.",
++    "profile": "survivor",
++    "plan": "FC",
++    "wave": 8,
++    "trucks": 6,
++    "factories": 2,
++    "labs": 2,
++    "towers": 4,
++    "reserve": 85,
++    "recover": 45,
++    "pace": 49
++  },
++  "scientist": {
++    "name": "Scientist",
++    "style": "scientist",
++    "tip": "Invests in research before fielding a larger force.",
++    "profile": "strategist",
++    "plan": "MR",
++    "wave": 8,
++    "trucks": 5,
++    "factories": 2,
++    "labs": 3,
++    "towers": 1,
++    "reserve": 95,
++    "recover": 34,
++    "pace": 84
++  },
++  "opportunist": {
++    "name": "Opportunist",
++    "style": "opportunist",
++    "tip": "Uses scouts and raids exposed oil.",
++    "profile": "gambler",
++    "plan": "FR",
++    "wave": 4,
++    "trucks": 5,
++    "factories": 2,
++    "labs": 1,
++    "towers": 0,
++    "reserve": 30,
++    "recover": 44,
++    "pace": 115
++  },
++  "strategist": {
++    "name": "Strategist",
++    "style": "strategist",
++    "tip": "Responds to visible threats and regroups.",
++    "profile": "rival",
++    "plan": "MR",
++    "wave": 7,
++    "trucks": 5,
++    "factories": 3,
++    "labs": 2,
++    "towers": 2,
++    "reserve": 75,
++    "recover": 38,
++    "pace": 71
++  },
++  "wildcard": {
++    "name": "Wildcard",
++    "style": "wildcard",
++    "tip": "Changes the target and size of each wave.",
++    "profile": "gambler",
++    "plan": "FC",
++    "wave": 5,
++    "trucks": 6,
++    "factories": 3,
++    "labs": 2,
++    "towers": 1,
++    "reserve": 38,
++    "recover": 27,
++    "pace": 95
++  },
++  "spearhead": {
++    "name": "Spearhead",
++    "style": "spearhead",
++    "tip": "Groups its tanks for a direct push toward a spotted factory.",
++    "profile": "aggressor",
++    "plan": "MC",
++    "wave": 7,
++    "trucks": 4,
++    "factories": 3,
++    "labs": 1,
++    "towers": 0,
++    "reserve": 25,
++    "recover": 19,
++    "pace": 105
++  },
++  "pincer": {
++    "name": "Pincer",
++    "style": "pincer",
++    "tip": "Splits the first wave between two approach routes before converging.",
++    "profile": "strategist",
++    "plan": "MR",
++    "wave": 6,
++    "trucks": 5,
++    "factories": 3,
++    "labs": 2,
++    "towers": 1,
++    "reserve": 50,
++    "recover": 28,
++    "pace": 108
++  },
++  "vanguard": {
++    "name": "Vanguard",
++    "style": "vanguard",
++    "tip": "Sends three scouts out while the main force assembles.",
++    "profile": "aggressor",
++    "plan": "FR",
++    "wave": 5,
++    "trucks": 4,
++    "factories": 2,
++    "labs": 1,
++    "towers": 0,
++    "reserve": 18,
++    "recover": 22,
++    "pace": 130
++  },
++  "marshal": {
++    "name": "Marshal",
++    "style": "marshal",
++    "tip": "Rallies a larger force forward before crossing the map.",
++    "profile": "general",
++    "plan": "MC",
++    "wave": 10,
++    "trucks": 5,
++    "factories": 3,
++    "labs": 2,
++    "towers": 1,
++    "reserve": 54,
++    "recover": 28,
++    "pace": 72
++  },
++  "sentinel": {
++    "name": "Sentinel",
++    "style": "sentinel",
++    "tip": "Keeps a home guard and reacts early to threats near its base.",
++    "profile": "survivor",
++    "plan": "MR",
++    "wave": 7,
++    "trucks": 5,
++    "factories": 2,
++    "labs": 2,
++    "towers": 3,
++    "reserve": 71,
++    "recover": 41,
++    "pace": 105
++  },
++  "warden": {
++    "name": "Warden",
++    "style": "warden",
++    "tip": "Posts guards at distant oil wells and responds to raids there.",
++    "profile": "survivor",
++    "plan": "FC",
++    "wave": 6,
++    "trucks": 6,
++    "factories": 2,
++    "labs": 2,
++    "towers": 3,
++    "reserve": 52,
++    "recover": 36,
++    "pace": 96
++  },
++  "ranger": {
++    "name": "Ranger",
++    "style": "ranger",
++    "tip": "Rotates patrols through distant sectors and pursues fresh sightings.",
++    "profile": "rival",
++    "plan": "MR",
++    "wave": 5,
++    "trucks": 4,
++    "factories": 2,
++    "labs": 1,
++    "towers": 0,
++    "reserve": 28,
++    "recover": 34,
++    "pace": 124
++  },
++  "saboteur": {
++    "name": "Saboteur",
++    "style": "saboteur",
++    "tip": "Prioritizes visible power generators over factories.",
++    "profile": "gambler",
++    "plan": "FR",
++    "wave": 4,
++    "trucks": 5,
++    "factories": 2,
++    "labs": 2,
++    "towers": 0,
++    "reserve": 32,
++    "recover": 29,
++    "pace": 118
++  },
++  "quartermaster": {
++    "name": "Quartermaster",
++    "style": "quartermaster",
++    "tip": "Protects a cash reserve and replenishes construction crews first.",
++    "profile": "general",
++    "plan": "MC",
++    "wave": 6,
++    "trucks": 6,
++    "factories": 2,
++    "labs": 1,
++    "towers": 1,
++    "reserve": 145,
++    "recover": 33,
++    "pace": 86
++  },
++  "prospector": {
++    "name": "Prospector",
++    "style": "prospector",
++    "tip": "Sends a builder to a distant reachable oil site while others work nearby.",
++    "profile": "gambler",
++    "plan": "FR",
++    "wave": 5,
++    "trucks": 7,
++    "factories": 3,
++    "labs": 1,
++    "towers": 0,
++    "reserve": 40,
++    "recover": 27,
++    "pace": 99
++  },
++  "mechanic": {
++    "name": "Mechanic",
++    "style": "mechanic",
++    "tip": "Prioritizes a repair facility and recalls damaged units sooner.",
++    "profile": "survivor",
++    "plan": "MC",
++    "wave": 5,
++    "trucks": 5,
++    "factories": 2,
++    "labs": 2,
++    "towers": 1,
++    "reserve": 55,
++    "recover": 59,
++    "pace": 98
++  },
++  "architect": {
++    "name": "Architect",
++    "style": "architect",
++    "tip": "Builds its first defensive tower before expanding production when available.",
++    "profile": "strategist",
++    "plan": "FC",
++    "wave": 8,
++    "trucks": 6,
++    "factories": 2,
++    "labs": 2,
++    "towers": 5,
++    "reserve": 58,
++    "recover": 35,
++    "pace": 73
++  },
++  "rocketeer": {
++    "name": "Rocketeer",
++    "style": "rocketeer",
++    "tip": "Researches rocket technology and prioritizes rocket vehicles.",
++    "profile": "strategist",
++    "plan": "MR",
++    "wave": 7,
++    "trucks": 5,
++    "factories": 2,
++    "labs": 2,
++    "towers": 1,
++    "reserve": 55,
++    "recover": 38,
++    "pace": 91
++  },
++  "gunner": {
++    "name": "Gunner",
++    "style": "gunner",
++    "tip": "Favors inexpensive wheeled machine guns and rapid reinforcements.",
++    "profile": "aggressor",
++    "plan": "MC",
++    "wave": 4,
++    "trucks": 4,
++    "factories": 3,
++    "labs": 1,
++    "towers": 0,
++    "reserve": 15,
++    "recover": 20,
++    "pace": 110
++  },
++  "firebrand": {
++    "name": "Firebrand",
++    "style": "firebrand",
++    "tip": "Researches flamers first and closes on visible enemy builders.",
++    "profile": "aggressor",
++    "plan": "FC",
++    "wave": 4,
++    "trucks": 4,
++    "factories": 3,
++    "labs": 2,
++    "towers": 0,
++    "reserve": 27,
++    "recover": 21,
++    "pace": 120
++  },
++  "armorer": {
++    "name": "Armorer",
++    "style": "armorer",
++    "tip": "Pursues vehicle armor, upgraded bodies and stronger propulsion.",
++    "profile": "survivor",
++    "plan": "MC",
++    "wave": 8,
++    "trucks": 5,
++    "factories": 2,
++    "labs": 2,
++    "towers": 1,
++    "reserve": 82,
++    "recover": 39,
++    "pace": 75
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac/runtime.js b/data/mp/multiplay/skirmish/jac/runtime.js
+new file mode 100644
+index 0000000..5a6c127
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac/runtime.js
+@@ -0,0 +1,687 @@
++// JAC Game Brain 2.0.0. MIT. See jac/LICENSE.txt. Classic-script bridge for Warzone 2100.
++var WzJAC=(function(){
++"use strict";
++const exponent=(function(){
++// The algorithm and its constants come from fdlibm's e_exp.c, which carries this notice:
++//
++//   ====================================================
++//   Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
++//
++//   Permission to use, copy, modify, and distribute this
++//   software is freely granted, provided that this notice
++//   is preserved.
++//   ====================================================
++//
++// Portable exp: the fdlibm algorithm (e_exp.c) in plain double arithmetic. JavaScript engines do not agree on
++// Math.exp (Node 26 is within 1 ulp, Chrome 159 rounds correctly), so a choice near a threshold could differ between
++// a browser and Node. Every engine computes this function bit for bit the same.
++const f = new Float64Array(1), u = new Uint32Array(f.buffer);
++const LE = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
++const HI = LE ? 1 : 0, LO = LE ? 0 : 1;
++const ln2HI = [6.93147180369123816490e-01, -6.93147180369123816490e-01];
++const ln2LO = [1.90821492927058770002e-10, -1.90821492927058770002e-10];
++const halF = [0.5, -0.5];
++const P1 = 1.66666666666666019037e-01, P2 = -2.77777777770155933842e-03, P3 = 6.61375632143793436117e-05,
++  P4 = -1.65339022054652515390e-06, P5 = 4.13813679705723846039e-08;
++const invln2 = 1.44269504088896338700e+00, two1023 = 8.988465674311579539e307, twom1000 = 9.33263618503218878990e-302;
++function pow2(hi) { u[HI] = hi >>> 0; u[LO] = 0; return f[0]; }
++function exp(x) {
++  f[0] = x;
++  let hx = u[HI];
++  const xsb = hx >>> 31;
++  hx &= 0x7fffffff;
++  let k = 0, hi = 0, lo = 0;
++  if (hx >= 0x40862E42) {
++    if (hx >= 0x7ff00000) {
++      if (((hx & 0xfffff) | u[LO]) !== 0) return x + x;
++      return xsb === 0 ? x : 0;
++    }
++    if (x > 7.09782712893383973096e+02) return Infinity;
++    if (x < -7.45133219101941108420e+02) return 0;
++  }
++  if (hx > 0x3fd62e42) {
++    if (hx < 0x3FF0A2B2) {
++      if (x === 1) return Math.E;
++      hi = x - ln2HI[xsb]; lo = ln2LO[xsb]; k = 1 - xsb - xsb;
++    } else {
++      k = Math.trunc(invln2 * x + halF[xsb]);
++      hi = x - k * ln2HI[0];
++      lo = k * ln2LO[0];
++    }
++    x = hi - lo;
++  } else if (hx < 0x3e300000) {
++    if (1.0e300 + x > 1) return 1 + x;
++  }
++  const t = x * x;
++  const twopk = k >= -1021 ? pow2(0x3ff00000 + (k << 20)) : pow2(0x3ff00000 + ((k + 1000) << 20));
++  const c = x - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
++  if (k === 0) return 1 - ((x * c) / (c - 2) - x);
++  const y = 1 - ((lo - (x * c) / (2 - c)) - hi);
++  if (k === 1024) return y * 2 * two1023;
++  return k >= -1021 ? y * twopk : y * twopk * twom1000;
++}
++
++return {exp};
++})();
++const traits=(function(){
++// Personality changes how a bot uses estimates. Difficulty supplies the base clocks.
++const PROFILE_FORMAT = "jac-game-profile/1";
++const NEUTRAL = Object.freeze({
++  aggression: .5, risk: .5, patience: .5, adaptability: .5,
++  switching: .5, variety: .5, memory: 0, counter_strength: .5,
++});
++const TRAITS = Object.freeze(Object.keys(NEUTRAL));
++const LEAN = Object.freeze({aggression: .2, risk: .15});
++const PREFER_MAX = .15;
++
++const traits = (aggression, risk, patience, adaptability, switching, variety, memory, counter_strength) =>
++  Object.freeze({aggression, risk, patience, adaptability, switching, variety, memory, counter_strength});
++
++const PRESETS = Object.freeze({
++  aggressor: Object.freeze({name: "Aggressor",
++    summary: "Commits early to attacking plans and presses its advantage.",
++    traits: traits(.9, .65, .3, .5, .6, .4, 0, .5)}),
++  strategist: Object.freeze({name: "Strategist",
++    summary: "Weighs the long game, holds a plan and changes only for a clear gain.",
++    traits: traits(.5, .35, .8, .7, .3, .3, .3, .5)}),
++  survivor: Object.freeze({name: "Survivor",
++    summary: "Plays safe, protects what it has and avoids risky plans.",
++    traits: traits(.15, .1, .65, .55, .5, .3, 0, .5)}),
++  gambler: Object.freeze({name: "Gambler",
++    summary: "Takes long shots, varies its openings and switches on a hunch.",
++    traits: traits(.6, .95, .25, .4, .75, .95, 0, .5)}),
++  rival: Object.freeze({name: "Rival",
++    summary: "Learns the player's habits (memory the game keeps) and opens with counters.",
++    traits: traits(.55, .5, .5, .85, .6, .5, 1, .85)}),
++  general: Object.freeze({name: "General", coordinates: true,
++    summary: "Balanced commander that sets directives for specialist roles.",
++    traits: traits(.5, .45, .6, .6, .45, .35, .2, .5)}),
++});
++const PRESET_IDS = Object.freeze(Object.keys(PRESETS));
++
++const own = (map, id) => Object.prototype.hasOwnProperty.call(map, id);
++const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
++const unit = n => Number.isFinite(n) && n >= 0 && n <= 1;
++
++function preset(pid) {
++  if (!PRESET_IDS.includes(pid)) throw new RangeError("unknown personality " + pid + ": use " + PRESET_IDS.join(", "));
++  const p = PRESETS[pid];
++  const out = {format: PROFILE_FORMAT, id: pid, name: p.name, base: pid,
++    traits: {...p.traits}, prefer: {}, avoid: {}, timing: {}};
++  if (p.coordinates) out.coordinates = true;
++  return out;
++}
++
++function check_profile(profile, option_ids = null) {
++  if (!object(profile)) return ["the profile is not an object"];
++  const problems = [];
++  if (profile.format !== PROFILE_FORMAT) problems.push("format is not " + PROFILE_FORMAT);
++  const {traits = {}, prefer = {}, avoid = {}, timing = {}, memory_mode = "auto"} = profile;
++  if (!object(traits)) return [...problems, "traits must be an object"];
++  for (const [k, value] of Object.entries(traits)) {
++    if (!TRAITS.includes(k)) problems.push("unknown trait " + k);
++    else if (!unit(value)) problems.push("trait " + k + " must be a number from 0 to 1");
++  }
++  const ids = option_ids === null ? null : new Set(
++    object(option_ids) && !option_ids[Symbol.iterator] ? Object.keys(option_ids) : option_ids);
++  for (const [name, map] of [["prefer", prefer], ["avoid", avoid]]) {
++    if (!object(map)) {
++      problems.push(name + " must map options to strengths from 0 to 1");
++      continue;
++    }
++    for (const [id, v] of Object.entries(map)) {
++      if (!unit(v)) problems.push(name + " strength for " + id + " must be a number from 0 to 1");
++      else if (ids && !ids.has(id)) problems.push(name + " names " + id + ", which the model does not have");
++    }
++  }
++  if (object(prefer) && object(avoid)) {
++    for (const id of Object.keys(prefer).sort()) {
++      if (own(avoid, id)) problems.push(id + " is both preferred and avoided: keep it in one list");
++    }
++  }
++  if (!["auto", "on", "off"].includes(memory_mode)) problems.push("memory_mode must be auto, on or off");
++  if (!object(timing)) problems.push("timing must be an object");
++  else for (const [k, v] of Object.entries(timing)) {
++    if (!["rethink_every", "commit"].includes(k)) problems.push("unknown timing " + k + ": use rethink_every or commit");
++    else if (v !== null && (!Number.isFinite(v) || v < 0)) problems.push("timing " + k + " must be a number of seconds, 0 or more");
++  }
++  return problems;
++}
++
++function traits_of(profile) {
++  const out = {...NEUTRAL};
++  for (const [k, v] of Object.entries(profile.traits ?? {})) {
++    if (TRAITS.includes(k)) out[k] = v;
++  }
++  return out;
++}
++
++// Base times have already been pace-scaled. Explicit overrides are absolute seconds.
++function apply_profile(base_style, profile, difficulty_memory) {
++  const t = traits_of(profile);
++  const st = {...base_style};
++  st.rethink_every *= 1.5 - t.adaptability;
++  st.commit *= .25 + 1.5 * t.patience;
++  st.margin *= .2 + 1.6 * (1 - t.switching);
++  st.wildcard = Math.min(.9, st.wildcard * 2 * t.variety);
++  st.temperature *= .5 + t.variety;
++  st.memory = profile.memory_mode === "off" ? false :
++    profile.memory_mode === "on" || Boolean(difficulty_memory) || t.memory > 0;
++  for (const k of ["rethink_every", "commit"]) {
++    st[k] = Math.max(0, profile.timing?.[k] ?? st[k]);
++  }
++  st.margin = Math.max(0, st.margin);
++  st.temperature = Math.max(.0001, st.temperature);
++  return st;
++}
++
++function adjustments(profile, tags, ids) {
++  const t = traits_of(profile);
++  const {prefer = {}, avoid = {}} = profile;
++  return Object.fromEntries(Array.from(ids, id => {
++    const tag = tags && own(tags, id) ? tags[id] : {};
++    const parts = {};
++    for (const k of ["aggression", "risk"]) {
++      const lean = tag[k] ?? 0;
++      const delta = LEAN[k] * (t[k] - .5) * 2 * lean;
++      if (delta !== 0) parts[k] = delta;
++    }
++    if (own(prefer, id)) parts.prefer = PREFER_MAX * prefer[id];
++    if (own(avoid, id)) parts.avoid = -PREFER_MAX * avoid[id];
++    return [id, {total: Object.values(parts).reduce((a, b) => a + b, 0), parts}];
++  }));
++}
++
++
++return {preset, check_profile, traits_of, apply_profile, adjustments};
++})();
++const controller=(function(){
++const {exp} = exponent;
++const {preset, check_profile, traits_of, apply_profile, adjustments} = traits;
++// Just Another Classifier Game Brain. Time values are in seconds.
++
++const VERSION = "2.0.0";
++const FORMAT = "jac-game-brain/1";
++const RNG_M = 2147483647;
++const TIME_EPS = 1e-9;
++const PACE_BASE = 1200;
++const STORY_MAX = 64;
++
++const STYLES = Object.freeze({
++  easy: Object.freeze({rethink_every: 0, commit: 0, margin: .05, opening: "variety",
++    fair_floor: .3, wildcard: .5, reach: .45, temperature: .10, memory: false}),
++  normal: Object.freeze({rethink_every: 40, commit: 150, margin: .05, opening: "best",
++    fair_floor: .3, wildcard: .3, reach: .3, temperature: .06, memory: false}),
++  hard: Object.freeze({rethink_every: 20, commit: 90, margin: .03, opening: "best",
++    fair_floor: .3, wildcard: .15, reach: .25, temperature: .04, memory: true}),
++});
++
++function seed_state(seed) {
++  if (!Number.isSafeInteger(seed)) throw new TypeError("seed must be a safe integer");
++  let x = (Math.abs(seed) >>> 0) || 0x9e3779b9;
++  for (let i = 0; i < 4; ++i) {
++    x ^= x << 13;
++    x ^= x >>> 17;
++    x ^= x << 5;
++  }
++  return (x >>> 0) % (RNG_M - 1) + 1;
++}
++
++class Rng {
++  constructor(seed = 1) { this.s = seed_state(seed); }
++  next() {
++    // The product fits exactly in a double. Math.imul would discard high bits.
++    this.s = (this.s * 48271) % RNG_M;
++    return this.s;
++  }
++  randf() { return this.next() / RNG_M; }
++  randi(n) {
++    if (!Number.isSafeInteger(n) || n <= 0) throw new RangeError("randi needs a positive integer");
++    return this.next() % n;
++  }
++}
++
++
++const own = (o, key) => Object.prototype.hasOwnProperty.call(o, key);
++const get = (o, key, fallback) => o != null && own(o, key) ? o[key] : fallback;
++const record = x => x !== null && typeof x === "object" && !Array.isArray(x);
++const finite = Number.isFinite;
++const unit = n => finite(n) && n >= 0 && n <= 1;
++const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
++const pct = n => Math.trunc(n * 100);
++const has = (list, id) => list instanceof Set ? list.has(id) : list.includes(id);
++const mapIds = (ids, value) => Object.fromEntries(ids.map(id => [id, value(id)]));
++const validList = (xs, test) => Array.isArray(xs) && Array.from(xs).every(test);
++const named = s => typeof s === "string" && s.length > 0;
++
++// Sort by Unicode code point, like Python. Keep this order even for integer-like option IDs.
++function compareIds(a, b) {
++  for (let i = 0; i < a.length && i < b.length;) {
++    const x = a.codePointAt(i), y = b.codePointAt(i);
++    if (x !== y) return x - y;
++    i += x > 0xffff ? 2 : 1;
++  }
++  return a.length - b.length;
++}
++
++function copy(value) {
++  if (Array.isArray(value)) return value.map(copy);
++  if (record(value)) return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, copy(v)]));
++  return value;
++}
++
++function sigmoid(z) {
++  if (z >= 0) return 1 / (1 + exp(-z));
++  const e = exp(z);
++  return e / (1 + e);
++}
++
++function dot(w, x) {
++  let result = 0;
++  for (let i = 0; i < x.length; i++) result += w[i] * x[i];
++  if (Number.isNaN(result)) throw new RangeError("feature products overflowed");
++  return result;
++}
++
++function highest(ids, scores, initial = null) {
++  let best = initial;
++  for (const id of ids) {
++    if (best === null || scores[id] > scores[best]) best = id;
++  }
++  return best;
++}
++
++function validCounters(rules) {
++  return validList(rules, r => record(r) && named(r.trait) &&
++    (!own(r, "above") || unit(r.above)) && validList(r.options, named) &&
++    (!own(r, "note") || typeof r.note === "string"));
++}
++
++function validTags(tags) {
++  return record(tags) && Object.values(tags).every(t => record(t) &&
++    ["aggression", "risk"].every(k => !own(t, k) || (finite(t[k]) && Math.abs(t[k]) <= 1)));
++}
++
++function check_model(input) {
++  const errors = [];
++  if (!record(input)) return ["the model is not an object"];
++  const wrapped = input.format === "jac-game-brain/2";
++  if (wrapped && own(input, "provenance") && !record(input.provenance))
++    errors.push("provenance must be an object");
++  if (wrapped && input.provenance?.tags !== undefined && !validTags(input.provenance.tags))
++    errors.push("invalid provenance tags");
++  const m = wrapped ? input.model : input;
++  if (!record(m)) return [...errors, "the model is not an object"];
++  if (m.format !== FORMAT) errors.push("format is not " + FORMAT);
++  const {kind = "win", features, options} = m;
++  if (!["win", "advantage"].includes(kind)) errors.push("kind must be win or advantage");
++  if (!validList(features, named) || !features.length) return [...errors, "features must be a list of names"];
++  if (!record(options) || !Object.keys(options).length) return [...errors, "options must hold at least one option"];
++  const n = features.length;
++  const vector = xs => Array.isArray(xs) && xs.length === n && validList(xs, finite);
++  for (const [name, weights] of Object.entries(options)) {
++    if (!named(name)) errors.push("an option needs a name");
++    if (!vector(weights)) errors.push("option " + name + " needs " + n + " finite weights");
++  }
++  if (kind === "advantage" && !vector(m.value))
++    errors.push("an advantage model needs " + n + " finite value weights");
++  for (const key of ["prior", "offset"]) {
++    if (own(m, key) && (!record(m[key]) || !Object.values(m[key]).every(finite)))
++      errors.push(key + " must map options to numbers");
++  }
++  if (own(m, "pace") && (!finite(m.pace) || m.pace <= 0)) errors.push("pace must be a positive number of seconds");
++  if (own(m, "labels") && (!record(m.labels) || !Object.values(m.labels).every(s => typeof s === "string")))
++    errors.push("labels must map options to text");
++  if (own(m, "counters") && !validCounters(m.counters)) errors.push("invalid counter rules");
++  if (own(m, "tags") && !validTags(m.tags)) errors.push("invalid option tags");
++  return errors;
++}
++
++class Memory {
++  constructor(data = null) {
++    if (data === null) data = {};
++    if (!record(data)) throw new TypeError("memory must be an object");
++    const {matches = 0, traits = {}} = data;
++    if (!Number.isSafeInteger(matches) || matches < 0) throw new RangeError("matches must be a nonnegative integer");
++    if (!record(traits) || !Object.values(traits).every(unit)) throw new RangeError("memory traits must be between 0 and 1");
++    this.matches = matches;
++    this.traits = {...traits};
++  }
++  remember(traits, weight = .35) {
++    if (!record(traits) || !Object.values(traits).every(unit) || !unit(weight))
++      throw new RangeError("observations and memory weight must be between 0 and 1");
++    if (this.matches >= Number.MAX_SAFE_INTEGER) throw new RangeError("match count overflow");
++    const updated = mapIds(Object.keys(traits).sort(compareIds), key => {
++      const old = get(this.traits, key, 0);
++      return old + (traits[key] - old) * weight;
++    });
++    this.traits = {...this.traits, ...updated};
++    this.matches++;
++  }
++  to_dict() { return {matches: this.matches, traits: {...this.traits}}; }
++}
++
++// Selection describes the method where the receipt names one. A wildcard can also be best.
++function selection_of(receipt) {
++  if (!receipt || !record(receipt.utility) || !named(receipt.option)) return null;
++  const {utility, option, why} = receipt;
++  if (["wildcard", "variety", "counter"].includes(why)) return why;
++  const chosen = get(utility, option, null);
++  const top = finite(chosen) && Object.values(utility).every(v => chosen >= v);
++  if (top) return "top";
++  return why === "best_utility" ? "weighted_draw" : why ?? null;
++}
++
++function styleFor(model, style, profile) {
++  if (typeof style === "string") {
++    if (!own(STYLES, style)) throw new RangeError("unknown style " + style + ": use easy, normal, hard or a style object");
++    const base = {...STYLES[style]};
++    const pace = clamp((model.pace ?? PACE_BASE) / PACE_BASE, .02, 4);
++    base.rethink_every *= pace;
++    base.commit *= pace;
++    return profile ? apply_profile(base, profile, STYLES[style].memory) : base;
++  }
++  if (profile) throw new TypeError("with a profile, style is the difficulty: easy, normal or hard");
++  if (!record(style)) throw new TypeError("style must be a preset name or an object");
++  const custom = {...STYLES.normal, ...style};
++  for (const key of ["rethink_every", "commit", "margin", "reach", "temperature"]) {
++    if (!finite(custom[key]) || custom[key] < 0) throw new RangeError("invalid custom style " + key);
++  }
++  if (!unit(custom.wildcard) || !unit(custom.fair_floor) || typeof custom.memory !== "boolean" ||
++    !["variety", "best"].includes(custom.opening)) throw new RangeError("invalid custom opening, sampling or memory setting");
++  return custom;
++}
++
++function legalList(allowed) {
++  if (allowed !== null && !(allowed instanceof Set) && !Array.isArray(allowed))
++    throw new TypeError("allowed must be an array, set or null");
++  if (allowed !== null) for (const id of allowed) {
++    if (!named(id)) throw new TypeError("allowed needs option names");
++  }
++}
++
++class Brain {
++  static get VERSION() { return VERSION; }
++
++  constructor(model, style = "normal", seed = 1, memory = null, counters = null,
++              profile = null, tags = null, fallback = null, trace = false) {
++    const problems = check_model(model);
++    if (problems.length) throw new TypeError("unusable model: " + problems.join("; "));
++    if (model.format === "jac-game-brain/2") {
++      tags ??= model.provenance?.tags;
++      model = model.model;
++    }
++    this.model = model;
++    this.features = model.features.slice();
++    this.ids = Object.keys(model.options).sort(compareIds);
++    this.labels = model.labels ?? {};
++    if (typeof profile === "string") profile = preset(profile);
++    if (profile !== null) {
++      const issues = check_profile(profile, this.ids);
++      if (issues.length) throw new TypeError("unusable profile: " + issues.join("; "));
++    }
++    this.profile = profile;
++    this.difficulty = typeof style === "string" ? style : "custom";
++    this.style = styleFor(model, style, profile);
++    this.tags = tags ?? model.tags ?? {};
++    if (!validTags(this.tags)) throw new TypeError("invalid option tags");
++    this.adjust = profile ? adjustments(profile, this.tags, this.ids) : null;
++    if (fallback !== null && !named(fallback)) throw new TypeError("fallback must be an action name or null");
++    this.fallback = fallback;
++    this.trace = trace ? [] : null;
++    this.last_check = null;
++    this.extra = null;
++    this.extra_parts = null;
++    this.rng = new Rng(seed);
++    this.memory = memory === null || memory instanceof Memory ? memory : new Memory(memory);
++    this.counters = counters ?? model.counters ?? [];
++    if (!validCounters(this.counters)) throw new TypeError("invalid counter rules");
++    this.current = null;
++    this.last_switch = -1e9;
++    this.next_think = 0;
++    this.story = [];
++  }
++
++  label(oid) { return get(this.labels, oid, oid); }
++
++  vector(features) {
++    const seq = Array.isArray(features) || (ArrayBuffer.isView(features) && typeof features.length === "number");
++    if (!seq && !record(features)) throw new TypeError("features must be a map or a vector");
++    if (seq && features.length !== this.features.length)
++      throw new RangeError("features: " + features.length + " values for " + this.features.length + " names");
++    return this.features.map((name, i) => {
++      const v = seq ? features[i] : get(features, name, name === "bias" ? 1 : 0);
++      if (!finite(v)) throw new TypeError("feature " + name + " is not a finite number (check for a division by zero)");
++      return v;
++    });
++  }
++
++  score(features, allowed = null) {
++    legalList(allowed);
++    const x = this.vector(features);
++    const m = this.model;
++    const advantage = m.kind === "advantage";
++    const base = advantage ? sigmoid(dot(m.value, x)) : 0;
++    const ids = allowed === null ? this.ids : this.ids.filter(id => has(allowed, id));
++    return mapIds(ids, id => {
++      const z = dot(m.options[id], x);
++      let score = advantage ? clamp(base + z, .01, .99) : sigmoid(z);
++      if (m.prior && own(m.prior, id))
++        score = clamp(score - get(m.offset, id, 0) + m.prior[id], .01, .99);
++      return score;
++    });
++  }
++
++  utility(scores) {
++    return mapIds(Object.keys(scores), id => scores[id] + (this.adjust ? this.adjust[id].total : 0) + get(this.extra, id, 0));
++  }
++
++  set_extra(extra, parts = null) {
++    if (extra !== null && (!record(extra) || !Object.values(extra).every(finite)))
++      throw new TypeError("extra must map options to finite adjustments");
++    if (parts !== null && (!record(parts) || !Object.values(parts).every(p => record(p) && Object.values(p).every(finite))))
++      throw new TypeError("parts must map options to named adjustments");
++    this.extra = extra;
++    this.extra_parts = parts;
++  }
++
++  _sample(ids, scores, temp) {
++    const best = scores[highest(ids, scores)];
++    const weights = ids.map(id => exp((scores[id] - best) / Math.max(temp, .0001)));
++    let r = this.rng.randf() * weights.reduce((a, b) => a + b, 0);
++    for (let i = 0; i < ids.length; i++) {
++      r -= weights[i];
++      if (r <= 0) return ids[i];
++    }
++    return ids[ids.length - 1];
++  }
++
++  _pick(scores, util, ids) {
++    const st = this.style;
++    if (st.opening === "variety") {
++      const fair = ids.filter(id => scores[id] >= st.fair_floor);
++      if (fair.length) return [this.profile ? this._sample(fair, util, .08) : fair[this.rng.randi(fair.length)], "variety"];
++    }
++    if (this.rng.randf() < st.wildcard) {
++      const floor = util[highest(ids, util)] - st.reach;
++      const pool = ids.filter(id => util[id] >= floor);
++      return [pool[this.rng.randi(pool.length)], "wildcard"];
++    }
++    return [this._sample(ids, util, st.temperature), "best_utility"];
++  }
++
++  _counter(ids) {
++    if (!this.style.memory || !this.memory || this.memory.matches < 2 || !this.counters.length) return null;
++    const strength = this.profile ? traits_of(this.profile).counter_strength : .5;
++    if (this.rng.randf() < .35 * (1.5 - strength)) return null;
++    for (const rule of this.counters) {
++      if (get(this.memory.traits, rule.trait, 0) <= (rule.above ?? .5)) continue;
++      const legal = rule.options.filter(o => ids.includes(o));
++      if (legal.length) return [legal[this.rng.randi(legal.length)], rule.note ?? "played this way before", .08 * (.5 + strength)];
++    }
++    return null;
++  }
++
++  _keep(rec, scores, util, why) {
++    if (this.profile) {
++      const ids = this.ids.filter(id => own(scores, id));
++      const adjust = [];
++      for (const id of ids) {
++        const parts = {...this.adjust[id].parts, ...get(this.extra_parts, id, {})};
++        if (Object.keys(parts).length) adjust.push([id, parts]);
++      }
++      const ranked = ids.filter(id => id !== rec.option)
++        .sort((a, b) => util[b] - util[a] || compareIds(a, b));
++      Object.assign(rec, {why, raw: scores, utility: util, adjust: Object.fromEntries(adjust),
++        best_raw: highest(ids, scores),
++        alternatives: ranked.slice(0, 3).map(option => ({option, raw: scores[option], utility: util[option]})),
++        profile: this.profile.id ?? null, difficulty: this.difficulty});
++      this.last_check = {t: rec.t, kind: rec.kind, why};
++    }
++    this.trace?.push(rec);
++    this.story.push(rec);
++    if (this.story.length > STORY_MAX) this.story.shift();
++    return rec;
++  }
++
++  _no_option(now) {
++    let text = this.fallback === null ? "nothing is allowed: waits for the game" :
++      "nothing is allowed: the game uses its safe action " + this.label(this.fallback);
++    // The optional game-loop wrapper also reports empty checks for plain brains.
++    if (!this.profile) {
++      const why = "no_legal_option";
++      this.last_check = {t: now, kind: "no_option", why};
++      return this._keep({t: now, kind: "no_option", option: null, fallback: this.fallback,
++        retained: this.current, why, text});
++    }
++    if (this.current !== null) text += "; keeps " + this.label(this.current) + " for when options return";
++    return this._keep({t: now, kind: "no_option", option: null, fallback: this.fallback,
++      retained: this.current, score: null, text}, {}, {}, "no_legal_option");
++  }
++
++  open(features, now = 0, allowed = null) {
++    if (!finite(now)) throw new TypeError("time must be finite");
++    const scores = this.score(features, allowed);
++    const ids = this.ids.filter(id => own(scores, id));
++    if (!this.profile) this.last_check = null;
++    if (!ids.length) {
++      if (this.profile) return this._no_option(now);
++      throw new RangeError("no options allowed");
++    }
++    const util = this.profile ? this.utility(scores) : scores;
++    let [pick, why] = this._pick(scores, util, ids);
++    const counter = this._counter(ids);
++    let kind = "open", note;
++    if (counter && util[counter[0]] >= util[pick] - counter[2]) {
++      [pick, note] = counter;
++      kind = why = "counter";
++    }
++    const score = scores[pick];
++    const rec = {t: now, kind, option: pick, score};
++    if (kind === "counter") {
++      rec.note = note;
++      rec.text = "opens with " + this.label(pick) + ": you " + note;
++    } else rec.text = "opens with " + this.label(pick) + " (rates its chances at " + pct(score) + "%)";
++    this.current = pick;
++    this.last_switch = now;
++    this.next_think = now + this.style.rethink_every;
++    return this._keep(rec, scores, util, why);
++  }
++
++  think(features, now, allowed = null, can_switch = true) {
++    if (!finite(now)) throw new TypeError("time must be finite");
++    if (typeof can_switch !== "boolean") throw new TypeError("can_switch must be boolean");
++    legalList(allowed);
++    if (this.current === null) return this.open(features, now, allowed);
++    if (!this.profile) this.last_check = null;
++    const st = this.style;
++    const from = this.current;
++    // A legal replacement must take precedence over the voluntary switching clock.
++    if (allowed !== null && !has(allowed, from)) {
++      const scores = this.score(features, allowed);
++      const ids = this.ids.filter(id => own(scores, id));
++      if (!ids.length) return this.profile ? this._no_option(now) : null;
++      const util = this.profile ? this.utility(scores) : scores;
++      const option = highest(ids, util), score = scores[option];
++      const text = "changes to " + this.label(option) + ": " + this.label(from) +
++        " is not available now (rates " + this.label(option) + " at " + pct(score) + "%)";
++      this.current = option;
++      this.last_switch = now;
++      this.next_think = now + st.rethink_every;
++      return this._keep({t: now, kind: "forced", option, score, from, text}, scores, util, "forced");
++    }
++    if (st.rethink_every <= 0 || now + TIME_EPS < this.next_think) {
++      if (this.profile) this.last_check = st.rethink_every <= 0 ?
++        {t: now, kind: "hold", why: "never_rethinks"} :
++        {t: now, kind: "hold", why: "waiting", next_think: this.next_think};
++      return null;
++    }
++    const scores = this.score(features, allowed);
++    const util = this.profile ? this.utility(scores) : scores;
++    this.next_think = now + st.rethink_every;
++    const option = highest(this.ids.filter(id => own(scores, id)), util, from);
++    const gap = util[option] - util[from];
++    const commit_until = this.last_switch + st.commit;
++    let why = null;
++    if (option === from) why = "current_is_best";
++    else if (gap < st.margin) why = "margin_not_met";
++    else if (!can_switch) why = "game_blocked_switch";
++    else if (now - this.last_switch + TIME_EPS < st.commit) why = "commitment_lock";
++    if (why !== null) {
++      if (why === "commitment_lock") this.next_think = Math.min(this.next_think, commit_until);
++      if (this.profile) this.last_check = {t: now, kind: "hold", why, best: option, gap, commit_until};
++      return null;
++    }
++    const score = scores[option], from_score = scores[from];
++    const text = "changes to " + this.label(option) + " (rates it " + pct(score) + "% against " +
++      pct(from_score) + "% for " + this.label(from) + ")";
++    this.current = option;
++    this.last_switch = now;
++    return this._keep({t: now, kind: "switch", option, score, from, from_score, text}, scores, util, "better_utility");
++  }
++
++  state() {
++    return {current: this.current, last_switch: this.last_switch, next_think: this.next_think,
++      rng: this.rng.s, story: copy(this.story)};
++  }
++
++  restore(data) {
++    if (!record(data)) throw new TypeError("brain state must be an object");
++    const {current = null, last_switch = -1e9, next_think = 0, rng = this.rng.s, story = []} = data;
++    if (current !== null && typeof current !== "string") throw new TypeError("invalid current option");
++    if (!finite(last_switch) || !finite(next_think)) throw new TypeError("saved times must be finite");
++    if (!Number.isInteger(rng) || rng < 1 || rng >= RNG_M) throw new RangeError("invalid saved rng");
++    if (!validList(story, record)) throw new TypeError("story must be an array of receipts");
++    const history = copy(story.slice(-STORY_MAX));
++    this.current = this.ids.includes(current) ? current : null;
++    this.last_switch = last_switch;
++    this.next_think = next_think;
++    this.rng.s = rng;
++    this.story = history;
++    this.last_check = null;
++  }
++}
++
++// Optional game-loop wrapper. A plain brain cannot open on an empty legal set.
++// Never execute a retained plan just because the game kept it in memory.
++function decide(brain, features, now, allowed = null, can_switch = true) {
++  legalList(allowed);
++  const unavailable = allowed !== null && !brain.ids.some(id => has(allowed, id));
++  let receipt;
++  if (!brain.profile && unavailable) {
++    if (!finite(now)) throw new TypeError("time must be finite");
++    if (typeof can_switch !== "boolean") throw new TypeError("can_switch must be boolean");
++    brain.vector(features);
++    receipt = brain._no_option(now);
++  } else {
++    receipt = brain.think(features, now, allowed, can_switch);
++  }
++  const action = unavailable ? brain.fallback : brain.current;
++  return {action, current: brain.current, receipt, check: brain.last_check, selection: selection_of(receipt)};
++}
++
++
++return {VERSION, Brain, decide, check_model, selection_of, Memory, Rng};
++})();
++return controller;
++})();
+diff --git a/data/mp/multiplay/skirmish/jac_architect.js b/data/mp/multiplay/skirmish/jac_architect.js
+new file mode 100644
+index 0000000..2da4341
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_architect.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "architect";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_architect.json b/data/mp/multiplay/skirmish/jac_architect.json
+new file mode 100644
+index 0000000..5fa5f14
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_architect.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_architect.js",
++    "name": "JAC Architect",
++    "tip": "Builds its first defensive tower before expanding production when available."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_armorer.js b/data/mp/multiplay/skirmish/jac_armorer.js
+new file mode 100644
+index 0000000..9602de6
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_armorer.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "armorer";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_armorer.json b/data/mp/multiplay/skirmish/jac_armorer.json
+new file mode 100644
+index 0000000..2c28bf4
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_armorer.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_armorer.js",
++    "name": "JAC Armorer",
++    "tip": "Pursues vehicle armor, upgraded bodies and stronger propulsion."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_engineer.js b/data/mp/multiplay/skirmish/jac_engineer.js
+new file mode 100644
+index 0000000..86ebf1f
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_engineer.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "engineer";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_engineer.json b/data/mp/multiplay/skirmish/jac_engineer.json
+new file mode 100644
+index 0000000..c912dae
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_engineer.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_engineer.js",
++    "name": "JAC Engineer",
++    "tip": "Protects the base and oil with towers."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_firebrand.js b/data/mp/multiplay/skirmish/jac_firebrand.js
+new file mode 100644
+index 0000000..dcf1207
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_firebrand.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "firebrand";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_firebrand.json b/data/mp/multiplay/skirmish/jac_firebrand.json
+new file mode 100644
+index 0000000..4474790
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_firebrand.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_firebrand.js",
++    "name": "JAC Firebrand",
++    "tip": "Researches flamers first and closes on visible enemy builders."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_general.js b/data/mp/multiplay/skirmish/jac_general.js
+new file mode 100644
+index 0000000..5f7da75
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_general.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "general";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_general.json b/data/mp/multiplay/skirmish/jac_general.json
+new file mode 100644
+index 0000000..0ddc865
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_general.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_general.js",
++    "name": "JAC General",
++    "tip": "Balanced formations and recovery."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_gunner.js b/data/mp/multiplay/skirmish/jac_gunner.js
+new file mode 100644
+index 0000000..739a8a8
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_gunner.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "gunner";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_gunner.json b/data/mp/multiplay/skirmish/jac_gunner.json
+new file mode 100644
+index 0000000..e5eecf5
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_gunner.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_gunner.js",
++    "name": "JAC Gunner",
++    "tip": "Favors inexpensive wheeled machine guns and rapid reinforcements."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_industrialist.js b/data/mp/multiplay/skirmish/jac_industrialist.js
+new file mode 100644
+index 0000000..6fd4a44
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_industrialist.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "industrialist";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_industrialist.json b/data/mp/multiplay/skirmish/jac_industrialist.json
+new file mode 100644
+index 0000000..b6275e6
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_industrialist.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_industrialist.js",
++    "name": "JAC Industrialist",
++    "tip": "Secures oil and builds extra factories."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_marshal.js b/data/mp/multiplay/skirmish/jac_marshal.js
+new file mode 100644
+index 0000000..d8fc74f
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_marshal.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "marshal";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_marshal.json b/data/mp/multiplay/skirmish/jac_marshal.json
+new file mode 100644
+index 0000000..b462232
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_marshal.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_marshal.js",
++    "name": "JAC Marshal",
++    "tip": "Rallies a larger force forward before crossing the map."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_mechanic.js b/data/mp/multiplay/skirmish/jac_mechanic.js
+new file mode 100644
+index 0000000..c764bb8
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_mechanic.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "mechanic";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_mechanic.json b/data/mp/multiplay/skirmish/jac_mechanic.json
+new file mode 100644
+index 0000000..36aa101
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_mechanic.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_mechanic.js",
++    "name": "JAC Mechanic",
++    "tip": "Prioritizes a repair facility and recalls damaged units sooner."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_opportunist.js b/data/mp/multiplay/skirmish/jac_opportunist.js
+new file mode 100644
+index 0000000..1edeef5
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_opportunist.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "opportunist";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_opportunist.json b/data/mp/multiplay/skirmish/jac_opportunist.json
+new file mode 100644
+index 0000000..2ffcfdc
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_opportunist.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_opportunist.js",
++    "name": "JAC Opportunist",
++    "tip": "Uses scouts and raids exposed oil."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_pincer.js b/data/mp/multiplay/skirmish/jac_pincer.js
+new file mode 100644
+index 0000000..f61709b
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_pincer.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "pincer";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_pincer.json b/data/mp/multiplay/skirmish/jac_pincer.json
+new file mode 100644
+index 0000000..aed67fd
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_pincer.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_pincer.js",
++    "name": "JAC Pincer",
++    "tip": "Splits the first wave between two approach routes before converging."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_prospector.js b/data/mp/multiplay/skirmish/jac_prospector.js
+new file mode 100644
+index 0000000..ac71b21
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_prospector.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "prospector";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_prospector.json b/data/mp/multiplay/skirmish/jac_prospector.json
+new file mode 100644
+index 0000000..a1c5d97
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_prospector.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_prospector.js",
++    "name": "JAC Prospector",
++    "tip": "Sends a builder to a distant reachable oil site while others work nearby."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_quartermaster.js b/data/mp/multiplay/skirmish/jac_quartermaster.js
+new file mode 100644
+index 0000000..02e854e
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_quartermaster.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "quartermaster";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_quartermaster.json b/data/mp/multiplay/skirmish/jac_quartermaster.json
+new file mode 100644
+index 0000000..5abf8ba
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_quartermaster.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_quartermaster.js",
++    "name": "JAC Quartermaster",
++    "tip": "Protects a cash reserve and replenishes construction crews first."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_random.js b/data/mp/multiplay/skirmish/jac_random.js
+new file mode 100644
+index 0000000..f23f83e
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_random.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "random";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_random.json b/data/mp/multiplay/skirmish/jac_random.json
+new file mode 100644
+index 0000000..a59e6df
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_random.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_random.js",
++    "name": "JAC Random",
++    "tip": "Draws one commander per game. Land maps, tech 1."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_ranger.js b/data/mp/multiplay/skirmish/jac_ranger.js
+new file mode 100644
+index 0000000..c2af31d
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_ranger.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "ranger";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_ranger.json b/data/mp/multiplay/skirmish/jac_ranger.json
+new file mode 100644
+index 0000000..29d5112
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_ranger.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_ranger.js",
++    "name": "JAC Ranger",
++    "tip": "Rotates patrols through distant sectors and pursues fresh sightings."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_rocketeer.js b/data/mp/multiplay/skirmish/jac_rocketeer.js
+new file mode 100644
+index 0000000..6cd3d31
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_rocketeer.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "rocketeer";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_rocketeer.json b/data/mp/multiplay/skirmish/jac_rocketeer.json
+new file mode 100644
+index 0000000..2918f04
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_rocketeer.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_rocketeer.js",
++    "name": "JAC Rocketeer",
++    "tip": "Researches rocket technology and prioritizes rocket vehicles."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_saboteur.js b/data/mp/multiplay/skirmish/jac_saboteur.js
+new file mode 100644
+index 0000000..581c4e0
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_saboteur.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "saboteur";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_saboteur.json b/data/mp/multiplay/skirmish/jac_saboteur.json
+new file mode 100644
+index 0000000..b177187
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_saboteur.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_saboteur.js",
++    "name": "JAC Saboteur",
++    "tip": "Prioritizes visible power generators over factories."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_scientist.js b/data/mp/multiplay/skirmish/jac_scientist.js
+new file mode 100644
+index 0000000..fbdd417
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_scientist.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "scientist";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_scientist.json b/data/mp/multiplay/skirmish/jac_scientist.json
+new file mode 100644
+index 0000000..9331f8c
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_scientist.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_scientist.js",
++    "name": "JAC Scientist",
++    "tip": "Invests in research before fielding a larger force."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_sentinel.js b/data/mp/multiplay/skirmish/jac_sentinel.js
+new file mode 100644
+index 0000000..f50fa9d
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_sentinel.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "sentinel";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_sentinel.json b/data/mp/multiplay/skirmish/jac_sentinel.json
+new file mode 100644
+index 0000000..71c4e38
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_sentinel.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_sentinel.js",
++    "name": "JAC Sentinel",
++    "tip": "Keeps a home guard and reacts early to threats near its base."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_spearhead.js b/data/mp/multiplay/skirmish/jac_spearhead.js
+new file mode 100644
+index 0000000..85ddc0c
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_spearhead.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "spearhead";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_spearhead.json b/data/mp/multiplay/skirmish/jac_spearhead.json
+new file mode 100644
+index 0000000..9bc34de
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_spearhead.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_spearhead.js",
++    "name": "JAC Spearhead",
++    "tip": "Groups its tanks for a direct push toward a spotted factory."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_strategist.js b/data/mp/multiplay/skirmish/jac_strategist.js
+new file mode 100644
+index 0000000..c1854a6
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_strategist.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "strategist";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_strategist.json b/data/mp/multiplay/skirmish/jac_strategist.json
+new file mode 100644
+index 0000000..9bcd244
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_strategist.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_strategist.js",
++    "name": "JAC Strategist",
++    "tip": "Responds to visible threats and regroups."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_vanguard.js b/data/mp/multiplay/skirmish/jac_vanguard.js
+new file mode 100644
+index 0000000..f6d4222
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_vanguard.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "vanguard";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_vanguard.json b/data/mp/multiplay/skirmish/jac_vanguard.json
+new file mode 100644
+index 0000000..f442c5e
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_vanguard.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_vanguard.js",
++    "name": "JAC Vanguard",
++    "tip": "Sends three scouts out while the main force assembles."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_warden.js b/data/mp/multiplay/skirmish/jac_warden.js
+new file mode 100644
+index 0000000..a2d0437
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_warden.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "warden";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_warden.json b/data/mp/multiplay/skirmish/jac_warden.json
+new file mode 100644
+index 0000000..93a3d00
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_warden.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_warden.js",
++    "name": "JAC Warden",
++    "tip": "Posts guards at distant oil wells and responds to raids there."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_warlord.js b/data/mp/multiplay/skirmish/jac_warlord.js
+new file mode 100644
+index 0000000..5be3377
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_warlord.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "warlord";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_warlord.json b/data/mp/multiplay/skirmish/jac_warlord.json
+new file mode 100644
+index 0000000..76ac73e
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_warlord.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_warlord.js",
++    "name": "JAC Warlord",
++    "tip": "Attacks early, then rebuilds between waves."
++  }
++}
+diff --git a/data/mp/multiplay/skirmish/jac_wildcard.js b/data/mp/multiplay/skirmish/jac_wildcard.js
+new file mode 100644
+index 0000000..2f60368
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_wildcard.js
+@@ -0,0 +1,2 @@
++const JAC_ID = "wildcard";
++include("/multiplay/skirmish/jac/controller.js");
+diff --git a/data/mp/multiplay/skirmish/jac_wildcard.json b/data/mp/multiplay/skirmish/jac_wildcard.json
+new file mode 100644
+index 0000000..981673e
+--- /dev/null
++++ b/data/mp/multiplay/skirmish/jac_wildcard.json
+@@ -0,0 +1,7 @@
++{
++  "AI": {
++    "js": "jac_wildcard.js",
++    "name": "JAC Wildcard",
++    "tip": "Changes the target and size of each wave."
++  }
++}

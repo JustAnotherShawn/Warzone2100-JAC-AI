@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_marshal.js",
+    "name": "JAC Marshal",
+    "tip": "Rallies a larger force forward before crossing the map."
+  }
+}

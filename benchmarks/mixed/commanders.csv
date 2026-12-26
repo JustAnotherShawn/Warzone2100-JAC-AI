@@ -1,0 +1,25 @@
+id,Urban Duel outcomes,Urban Duel combat at 5,Urban Duel oil at 5,Urban Chaos outcomes,Urban Chaos combat at 5,Urban Chaos oil at 5
+general,Timeout / Timeout,8 / 7,4 / 4,Win / Loss,7 / 8,6 / 6
+warlord,Timeout / Timeout,4 / 9,4 / 4,Loss / Loss,5 / 3,8 / 7
+industrialist,Loss / Timeout,7 / 5,4 / 4,Win / Loss,6 / 4,8 / 6
+engineer,Loss / Timeout,6 / 6,4 / 4,Loss / Loss,4 / 3,7 / 5
+scientist,Loss / Timeout,7 / 5,4 / 4,Loss / Timeout,5 / 5,7 / 6
+opportunist,Loss / Timeout,2 / 7,4 / 4,Loss / Timeout,7 / 6,6 / 6
+strategist,Loss / Loss,7 / 7,4 / 4,Win / Win,5 / 7,7 / 7
+wildcard,Loss / Timeout,3 / 6,4 / 4,Loss / Loss,6 / 2,7 / 6
+spearhead,Loss / Loss,8 / 9,4 / 4,Win / Loss,9 / 7,8 / 7
+pincer,Loss / Timeout,6 / 7,4 / 4,Loss / Loss,4 / 5,8 / 6
+vanguard,Loss / Timeout,4 / 7,4 / 4,Win / Timeout,8 / 5,8 / 6
+marshal,Timeout / Win,8 / 8,4 / 4,Loss / Win,8 / 7,4 / 5
+sentinel,Loss / Timeout,8 / 7,4 / 4,Win / Loss,7 / 5,8 / 7
+warden,Timeout / Loss,7 / 7,4 / 4,Win / Timeout,7 / 5,5 / 5
+ranger,Timeout / Win,8 / 9,4 / 4,Timeout / Win,8 / 6,7 / 6
+saboteur,Loss / Win,7 / 7,4 / 4,Timeout / Loss,6 / 4,8 / 6
+quartermaster,Win / Win,7 / 6,4 / 4,Timeout / Loss,7 / 5,9 / 6
+prospector,Loss / Timeout,6 / 6,4 / 4,Loss / Loss,5 / 5,6 / 7
+mechanic,Loss / Timeout,6 / 8,4 / 4,Loss / Loss,4 / 4,5 / 8
+architect,Loss / Timeout,7 / 7,4 / 4,Timeout / Loss,4 / 7,7 / 6
+rocketeer,Timeout / Loss,8 / 6,4 / 4,Loss / Loss,5 / 4,6 / 6
+gunner,Timeout / Win,9 / 8,4 / 4,Win / Win,7 / 3,8 / 6
+firebrand,Loss / Loss,6 / 5,4 / 4,Loss / Loss,1 / 7,5 / 8
+armorer,Loss / Timeout,7 / 8,4 / 4,Loss / Timeout,3 / 5,6 / 6

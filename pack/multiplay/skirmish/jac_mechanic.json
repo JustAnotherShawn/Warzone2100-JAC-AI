@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_mechanic.js",
+    "name": "JAC Mechanic",
+    "tip": "Prioritizes a repair facility and recalls damaged units sooner."
+  }
+}

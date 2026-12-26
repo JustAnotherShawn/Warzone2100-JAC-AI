@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_ranger.js",
+    "name": "JAC Ranger",
+    "tip": "Rotates patrols through distant sectors and pursues fresh sightings."
+  }
+}

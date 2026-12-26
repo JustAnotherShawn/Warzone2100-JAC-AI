@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_general.js",
+    "name": "JAC General",
+    "tip": "Balanced formations and recovery."
+  }
+}

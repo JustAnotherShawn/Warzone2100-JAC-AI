@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_spearhead.js",
+    "name": "JAC Spearhead",
+    "tip": "Groups its tanks for a direct push toward a spotted factory."
+  }
+}

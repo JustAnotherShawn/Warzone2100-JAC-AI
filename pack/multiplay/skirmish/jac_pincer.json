@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_pincer.js",
+    "name": "JAC Pincer",
+    "tip": "Splits the first wave between two approach routes before converging."
+  }
+}

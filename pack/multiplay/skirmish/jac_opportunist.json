@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_opportunist.js",
+    "name": "JAC Opportunist",
+    "tip": "Uses scouts and raids exposed oil."
+  }
+}

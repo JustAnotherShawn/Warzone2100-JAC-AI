@@ -1,0 +1,42 @@
+{
+  "format": "jac-game-brain/1",
+  "kind": "win",
+  "features": [
+    "bias",
+    "ready",
+    "baseThreat",
+    "exposure",
+    "inferior",
+    "committed"
+  ],
+  "options": {
+    "muster": [
+      1.8,
+      -2.5,
+      -2,
+      -0.5,
+      1.1,
+      0
+    ],
+    "attack": [
+      -2.1,
+      3,
+      -2.8,
+      1.2,
+      -2.4,
+      0.45
+    ],
+    "defend": [
+      -0.35,
+      0,
+      4,
+      0,
+      0,
+      0
+    ]
+  },
+  "meta": {
+    "id": "field-director-1",
+    "origin": "Designer-authored utility scores. Not trained probabilities."
+  }
+}

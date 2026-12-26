@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Commanders · JAC Field Guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3efdf;color:#0b2d36;font:17px/1.55 'Segoe UI',system-ui,sans-serif}
+a{color:#075e66}main,header>div{max-width:1320px;padding:0 36px;margin:auto}
+header{background:#0a2d38;color:#fff6db;border-bottom:5px solid #f3823b}header>div{background-image:linear-gradient(90deg,#082935 0%,#092d37ed 24%,#08293560 48%,#092d3700 70%),url(__COVER__);background-size:cover;background-position:center 46%;padding-block:29px 33px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(40px,5.6vw,75px);line-height:1;letter-spacing:-.05em;margin:15px 0 19px}header p{max-width:475px;text-wrap:balance;text-shadow:0 1px 4px #001e27;font-size:18px}
+small,.meta{font:700 13px/1.4 Consolas,monospace;letter-spacing:1.55px;text-transform:uppercase;color:#07756f}header small{color:#9cebd6}button,select,input{font:inherit;padding:9px 12px;border:1px solid #c7ccc1;background:#fffdf6;color:#0c3339;border-radius:6px}button{cursor:pointer}button:hover{border-color:#0b7169;background:#def1e6}button[aria-pressed=true]{background:#103640;border-color:#103640;color:#fffae9}
+:focus-visible{outline:3px solid #e87d38;outline-offset:2px}
+main{display:grid;grid-template-columns:247px minmax(0,1fr);gap:32px;margin:26px auto}
+aside{position:sticky;top:14px;max-height:calc(100vh - 28px);display:flex;flex-direction:column;gap:9px}
+#matches{overflow:auto;scrollbar-width:thin;padding-right:4px}
+#matches button{display:flex;align-items:center;gap:15px;width:100%;border-color:transparent;background:transparent;text-align:left;padding-block:8px}
+#matches button span{font:600 13px Consolas,monospace;opacity:.7}
+#matches button:hover{background:#fffdf7}
+#matches button[aria-pressed=true]{background:#103640;color:white}
+#matches button[aria-pressed=true] span{color:#93f7df}
+#compact{display:none}
+h2{font-size:39px;line-height:1.2;letter-spacing:-1.2px}h3{font-size:23px;letter-spacing:-.4px;margin:19px 0 5px}
+#stage{width:100%;display:block;border-radius:9px;border:1px solid #c2cabb;margin:17px auto}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}#page{margin:5px 0 0}.by{display:flex;align-items:center;gap:7px}
+#story{padding:0 5px 38px}#why{font-size:19px;max-width:80ch}#details{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+ol{padding-left:24px;margin-top:12px}li{margin-bottom:9px}
+.panel{padding:20px 24px;background:#fffdf7;border-radius:10px;border:1px solid #d3d6c7;margin:16px 0}
+.panel h3{margin-top:0}
+table{width:100%;font-size:16px;border-collapse:collapse;white-space:nowrap}td,th{padding:10px;text-align:left;border-bottom:1px solid #d2d6c9}
+th{font:600 14px Consolas,monospace;color:#055f5e}.scroll{overflow:auto;margin:8px 0}
+#actual{max-height:760px;width:auto;max-width:100%;margin:12px auto 7px;display:block;border-radius:10px}
+#edbox{cursor:zoom-in;padding:0;border:0;background:transparent;width:100%;display:block}
+#edbox.big #actual{max-height:unset;width:100%}#edbox.big{cursor:zoom-out}
+.hint{color:#496265;font-size:15px}.right{display:flex;flex-direction:column;gap:10px}
+#watch{padding:14px 17px;background:#d9e9df;border-left:4px solid #008477}
+#tip{font-weight:600;font-size:20px;margin-bottom:8px}.fine{border-top:1px solid #bbc8ba;margin-top:25px;padding-top:17px;color:#496265;font-size:14px}
+@media(max-width:930px){main,header>div{padding-inline:20px}main{grid-template-columns:1fr;gap:18px}aside{position:static;display:block}#matches,aside label,#filter,#group,#count{display:none}#compact{width:100%;display:block}#details{grid-template-columns:1fr}#actual{max-height:640px}h2{font-size:31px}header>div{background-position:45% 50%}header p{max-width:385px}}
+@media(max-width:660px){header>div{padding-top:21px;padding-bottom:26px;background-image:linear-gradient(90deg,#082935eb,#0829356b),url(__COVER__)}header p{font-size:16px}main{margin-top:16px;padding-inline:12px}h1{font-size:41px}.panel{padding:15px}#why{font-size:17px}.by button{font-size:15px}#stage{margin:10px auto}#story{padding-inline:0}}
+main>* ,#details>*,table,select{min-width:0}article,#story,.scroll{max-width:100%}button,select{overflow-wrap:anywhere} @media(max-width:930px){main{grid-template-columns:minmax(0,1fr)}#details{grid-template-columns:minmax(0,1fr)}#compact{text-overflow:ellipsis}} header>div{position:relative;isolation:isolate;background-image:none!important;overflow:hidden}header>div .cover,header>div:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 48%;z-index:-2}header>div:before{content:"";z-index:-1;background:linear-gradient(90deg,#082935 0%,#082935db 26%,#0829352a 51%,transparent 80%)}@media(max-width:690px){header>div:before{background:linear-gradient(90deg,#082935ee,#08293575)}} </style><body><header><div><img class="cover" src="__ART__" alt=""><small>JAC GAME BRAIN &nbsp; / &nbsp; WARZONE 2100</small><h1>Commander<br>field guide</h1><p>24 commanders and one Random selector. Choose a tactic, change one setting and try it in a game.</p></div></header>
+<main><aside><label for="filter" class="meta">Find a commander</label><input id="filter" type="search" placeholder="Search name or tactic"><select id="group" aria-label="Category"><option value="">All styles</option></select><small id="count"></small><div id="matches"></div><select id="compact" aria-label="Choose a guide"></select></aside>
+<article><div class="row"><div><small id="meta"></small><h2 id="page"></h2></div><div class="by"><button id="prev">← Back</button><button id="next">Next →</button></div></div>
+<img id="stage" alt=""><section id="story"><p id="why"></p>
+<div id="details"><div><div class="panel"><h3 id="make"></h3><ol id="steps"></ol></div><p id="tip"></p><p id="change"></p><h3>What to watch</h3><p id="watch"></p></div><div class="right"><button id="edbox" aria-label="Enlarge the editor screenshot"><img id="actual" alt=""></button><p class="hint">Actual Workshop form. Select the screenshot to enlarge it.</p></div></div>
+<div id="results"></div><div class="fine">Windows playtest · Warzone 2100 4.7.0 · Game Brain 2.0.0<br>The diagrams explain the scripts. The match figures describe the unedited commanders. These small samples cannot rank commanders or separate terrain from game randomness. Use one pack at a time. Keep your original .wz when testing a copy.</div></section></article></main>
+<script>
+const data=__DATA__,el=id=>document.getElementById(id)
+let current=1
+const menu=document.querySelector('#matches')
+for(const cat of new Set(data.map(d=>d.category)))el('group').add(new Option(cat,cat))
+data.forEach((d,i)=>{el('compact').add(new Option([String(i+1).padStart(2,'0'),d.name+' · '+d.title].join('  '),i))})
+function filter(){
+ const term=el('filter').value.toLowerCase().trim(),cat=el('group').value
+ menu.replaceChildren()
+ data.forEach((d,i)=>{
+ if((cat && d.category!==cat)||![d.name,d.title,d.why,d.setting,d.clone].join(' ').toLowerCase().includes(term))return
+ const b=document.createElement('button')
+ b.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+d.name
+ b.dataset.key=d.key;b.setAttribute('aria-pressed',current===i);b.onclick=()=>show(i)
+ menu.appendChild(b)
+ })
+ el('count').textContent=menu.children.length?menu.children.length+' guides':'No matches · clear filter'
+}
+function show(i,scroll=true){
+ current=(data.length+i)%data.length
+ const d=data[current],set=(id,t)=>el(id).textContent=t
+ set('page',d.name);set('meta',String(current+1).padStart(2,'0')+' / '+data.length+' · '+d.category)
+ el('compact').value=current
+ el('stage').src=d.art;el('stage').alt=d.title+'. '+d.setting+' '+d.old+' to '+d.value+'.'
+ el('edbox').className='';el('actual').src=d.edit;el('actual').alt='Workshop form for '+d.clone
+ set('why',d.why);set('make','Make '+d.clone)
+ el('steps').innerHTML='<li>Open <b>Commander Workshop.html</b> from the extracted folder. Choose <b>JAC-Commanders-24.wz</b>.</li><li>Pick <b>'+d.base+'</b>. Name the copy <b>'+d.clone+'</b>. Keep its style.</li><li>Change <b>'+d.setting+'</b> from <b>'+d.old+'</b> to <b>'+d.value+'</b>. Leave the other fields alone.</li><li>Select <b>Add commander</b> and <b>Download .wz</b>. Load the new pack by itself in Warzone and start a new skirmish.</li>'
+ set('tip',d.setting+' · '+d.old+' → '+d.value);set('change',d.change);set('watch',d.watch)
+ el('results').innerHTML='<h3>Map check</h3><p><b>Against Nexus</b> · '+d.duel+'</p><p class="hint">One duel from start 0 on each map. Engine seeds were uncontrolled.</p>'+(d.stats.length?'<h3>Matched trios with '+d.name+'</h3><p class="hint">The same three commanders kept their seats across both maps in each pair. Combat units and oil rigs are five-minute snapshots. First attack is the first order to advance. A timeout is a match without a winner at 30 minutes.</p><div class="scroll"><table><tr><th>Pair</th><th>Map</th><th>Opponents</th><th>Result</th><th>Plan</th><th>Combat</th><th>Oil</th><th>First attack</th></tr>'+d.stats.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</table></div><p class="hint">MC = machine guns and cannons. MR = machine guns and rockets. FC = flamers and cannons. FR = flamers and rockets.</p>':'<h3>How to check the draw</h3><p>Read the JACAI event for the selected name. Look for that same name on every later status update.</p>')
+ for(const b of menu.children)b.setAttribute('aria-pressed',b.dataset.key===d.key)
+ if(scroll){
+  const a=menu.querySelector('[aria-pressed="true"]')
+  if(a){if(a.offsetTop<menu.scrollTop||a.offsetTop+a.offsetHeight>menu.scrollTop+menu.clientHeight)menu.scrollTop=a.offsetTop-menu.clientHeight/2}
+  if(document.querySelector('article').getBoundingClientRect().top<0)document.querySelector('article').scrollIntoView()
+ }
+}
+el('prev').onclick=()=>show(current-1);el('next').onclick=()=>show(current+1)
+el('compact').onchange=()=>show(Number(el('compact').value))
+el('filter').oninput=el('group').onchange=filter
+el('edbox').onclick=()=>el('edbox').classList.toggle('big')
+filter();show(1,false)
+</script></body></html>

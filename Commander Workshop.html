@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Commander Workshop · JAC Commanders</title>
+<style>
+:root{color-scheme:dark;--bg:#101518;--sheet:#192125;--lift:#202a2f;--inset:#11191c;--line:#354249;--fg:#f3f4ee;--dim:#b3c0c4;--muted:#8e9fa5;--accent:#ffb15e;--acid:#a1e5c5;--bad:#ffad99;--mono:ui-monospace,"Cascadia Mono",Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 "Segoe UI",system-ui,sans-serif;margin:0;min-height:100vh}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-weight:650;letter-spacing:-.025em;line-height:1.14}
+h1{font-size:20px}h2{font-size:25px}h3{font-size:17px}
+a{color:var(--accent)}button,input,textarea,select{font:inherit;color:inherit;max-width:100%}
+input:not([type=range]):not([type=radio]),select,textarea{border:1px solid #48575d;background:var(--inset);border-radius:6px;padding:9px 11px;width:100%;outline-offset:1px}
+textarea{resize:vertical;min-height:62px}
+input[type=number]{padding:5px!important;width:76px!important;text-align:center;font:600 14px var(--mono)}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0;min-height:28px;cursor:pointer}
+:focus-visible{outline:3px solid #ffce92;outline-offset:3px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#263237;padding:10px 14px;border:1px solid #46565d;border-radius:6px;cursor:pointer;font-weight:620;font-size:14px;line-height:1.28;min-height:41px}
+button:hover{background:#34454c}button:disabled{opacity:.45;cursor:not-allowed}
+button.strong{color:#261707;background:var(--accent);border-color:var(--accent)}button.strong:not(:disabled):hover{background:#ffc07c}
+button.quiet{background:none;border-color:transparent;color:var(--dim)}button.quiet:hover{background:#263237;color:white}
+button svg,.icon{width:18px;height:18px;flex:none}
+.eyebrow,.tag{font:600 11px/1.55 var(--mono);letter-spacing:.115em;text-transform:uppercase;color:var(--muted)}
+.eyebrow{color:var(--accent)}.mint{color:var(--acid)}
+.row{display:flex;align-items:center;gap:10px}.row.wrap{flex-wrap:wrap}.split{justify-content:space-between}
+small,.small{display:block;color:var(--dim);font-size:13px;line-height:1.45}
+code{font:13px var(--mono);color:#e1e7df;overflow-wrap:anywhere}
+.frame{max-width:1472px;margin:auto;width:94%}
+header{border-bottom:1px solid var(--line);background:#131a1d}
+header .frame{min-height:76px;gap:12px;flex-wrap:wrap;padding:12px 0}
+.brand{gap:14px}.brand svg{height:42px;width:38px}.brand p{font-size:10px;letter-spacing:.14em;margin-top:4px}
+.pip{width:7px;height:7px;display:inline-block;background:var(--acid);border-radius:50%;vertical-align:1px;margin-right:6px}
+.headnote{margin-right:12px}
+#intro{padding:clamp(32px,6vh,85px) 0 32px;max-width:1150px}
+.hero{display:grid;grid-template-columns:1.18fr 1fr;background:var(--sheet);border:1px solid var(--line);border-radius:14px;overflow:hidden;isolation:isolate}
+.hero-copy{padding:clamp(26px,4.5vw,60px);background:linear-gradient(130deg,#253135,#1b2327 73%);position:relative}
+.hero h2{font-size:clamp(36px,4.2vw,60px);line-height:1.04;letter-spacing:-.055em;margin:17px 0 24px;max-width:9em}
+.hero h2 em{font-style:normal;color:var(--accent)}
+.hero-copy>p:not(.tag){color:#c9d3d5;max-width:32em;font-size:16px;line-height:1.65}
+#map{width:100%;height:auto;display:block;margin-top:28px;border:1px solid #485956;border-radius:8px;background:#172123}
+.load{padding:clamp(22px,3.6vw,50px);display:flex;flex-direction:column;justify-content:center;gap:19px}
+#drop{border:1px dashed #72878b;background:#131c20;border-radius:10px;padding:clamp(21px,2.9vw,38px) 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:13px}
+#drop svg.symbol{width:56px;height:56px;color:var(--accent)}
+#drop button{padding:14px 24px;font-size:16px}
+#drop h3{font-size:21px}
+#drop code{display:inline-block;color:#e3e9e8}
+body.dropping #drop{background:#453324;border-color:var(--accent)}
+body.dropping:after{content:"Drop a JAC Commanders .wz pack";position:fixed;z-index:99;inset:15px;background:#101518f2;display:grid;place-items:center;font-size:22px;text-align:center;border:2px dashed var(--accent);pointer-events:none}
+.guide{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding:32px 8px}
+.guide p{color:var(--dim);margin-top:7px;font-size:14px}
+.guide strong{margin-right:9px;font:600 14px var(--mono);color:var(--accent)}
+#desk{display:grid;grid-template-columns:minmax(208px,.85fr) minmax(490px,2.4fr) minmax(234px,.97fr);gap:18px;align-items:start;margin-top:22px;margin-bottom:34px}
+.pane{background:var(--sheet);border:1px solid var(--line);border-radius:10px;min-width:0}
+.left,.right{position:sticky;top:14px;min-height:0;max-height:calc(100vh - 28px);overflow:auto;scrollbar-color:#495b61 transparent;scrollbar-width:thin}
+.leftHead{position:sticky;top:0;z-index:2;background:var(--sheet);padding:18px 14px 14px;border-bottom:1px solid var(--line)}
+.leftHead h2,.right h2{font-size:18px}
+.leftHead input{margin-top:14px;font-size:14px}
+.leftHead small{margin-top:8px}
+#list{padding:6px;display:grid;gap:3px}
+.slot{display:flex;align-items:center;text-align:left;padding:10px;width:100%;min-width:0;justify-content:flex-start;border:1px solid transparent;background:transparent;gap:10px}
+.slot>div{min-width:0;overflow-wrap:anywhere}
+.slot small{font:12px/1.55 var(--mono);text-transform:capitalize;margin-top:3px;color:var(--muted)}
+.slot[aria-pressed=true]{background:#39342a;border-color:#8f653b;color:var(--accent)}
+.slot[aria-pressed=true] small{color:#f0be8e}
+.sig{display:grid;place-items:center;font:600 13px var(--mono);color:#cde0de;background:#26353a;border:1px solid #3e545c;border-radius:6px;width:36px;height:38px;flex:none}
+.slot[aria-pressed=true] .sig{background:#674626;border-color:#a4723d;color:#ffdfba}
+#nolist{padding:12px}
+.formHead{padding:20px 24px;background:linear-gradient(110deg,#223338 15%,#1c282b 70%,#202c2f);border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
+.formHead h2{overflow-wrap:anywhere;margin:5px 0}
+.formHead>div:first-child{min-width:0}
+.sect{padding:19px 24px;border-bottom:1px solid var(--line)}
+.sect h3+.small{margin-top:7px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+label,.legend{display:block;font-size:14px;font-weight:590}
+label>span:first-child{display:block;margin-bottom:6px}
+.wide{grid-column:1/-1}
+#tipCount{font:12px var(--mono);color:var(--dim);float:right}
+fieldset{padding:0;margin:0;border:none;min-width:0}
+legend{margin-bottom:8px}
+.planGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.planGrid label{display:flex;align-items:center;justify-content:flex-start;gap:8px;border-radius:6px;background:#141c20;border:1px solid #3e4a4f;min-height:58px;padding:9px;cursor:pointer}
+.planGrid label:has(input:checked){background:#3b3024;border-color:#ad7741}
+.planGrid label:has(input:checked) b{color:#ffbf78}
+.planGrid input{margin:0;accent-color:var(--accent);flex:none}
+.planGrid b{font:700 14px var(--mono);color:#f1f4ec}
+.planGrid small{line-height:1.25;font-size:12px;display:block;margin-top:3px;font-weight:400}
+.explain{font-size:13px;color:var(--dim);margin-top:10px;line-height:1.45}
+#stats{display:grid;grid-template-columns:1fr 1fr;gap:13px 24px;margin-top:16px}
+.stat label{font-size:14px}
+.stat .small{font-size:12px;color:var(--dim)}
+.stat .small.changed{color:var(--acid)}
+.stat input[type=number]{margin-left:auto}
+.stat input.bad,.bad{border-color:var(--bad)!important}
+.formFoot{padding:16px 24px;background:#172024;border-radius:0 0 10px 10px}
+#validation:not(:empty){padding-bottom:13px;color:var(--bad);font-size:14px}
+#delta{font:12px var(--mono);color:var(--acid)}
+.group{padding:17px 18px}
+.group+.group{border-top:1px solid var(--line)}
+.group h3{font-size:15px}
+.group .small{margin:9px 0}
+#pending{display:grid;gap:8px;margin:12px 0}
+.line{display:flex;align-items:center;gap:3px;border:1px solid #425157;border-radius:7px;background:var(--inset)}
+.line.active{border-color:var(--accent)}
+.line button{background:transparent;border:none;font-size:13px;padding:7px;min-width:0}
+.line button:hover{background:var(--lift)}
+.line button.open{flex:1;display:block;text-align:left;overflow-wrap:anywhere}
+.line button small{font:11px var(--mono);color:var(--muted);margin-top:4px}
+.line button.delete{flex:none;width:33px}
+#fileName,#outName{font:13px/1.5 var(--mono);color:#f3ede2;overflow-wrap:anywhere}
+#packTotal{font-size:22px;font-weight:620;letter-spacing:-.04em;margin-top:8px}
+#download{width:100%;margin:13px 0 0}
+#saveStatus{margin-top:9px}
+#queueNew{width:100%;font-size:13px}
+#toast{position:sticky;top:0;z-index:8;border:1px solid #456a5e;background:#19322c;color:#daf2df;border-radius:8px;margin:12px auto 0;padding:12px 16px;box-shadow:0 6px 16px #070b0d55}
+#toast.error{background:#45241f;border-color:#945948;color:#ffd0bf}
+#toast button{padding:4px;min-height:26px}
+#statusText{overflow-wrap:anywhere}
+details{font-size:13px;color:var(--dim)}
+details p{margin-top:9px}
+summary{cursor:pointer;color:var(--fg);font-weight:620}
+#sourceName{max-width:420px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.under{padding:10px 0 23px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;color:var(--muted);font-size:12px}
+dialog{color:var(--fg);background:var(--sheet);border:1px solid #506469;border-radius:12px;padding:24px;max-width:min(440px,92vw)}
+dialog::backdrop{background:#020406bf}
+dialog h2{font-size:21px}
+dialog p{color:var(--dim);margin:15px 0 23px}
+@media(max-width:1100px){
+ #desk{grid-template-columns:218px 1fr}
+ .right{grid-column:2;position:static;max-height:none;display:grid;grid-template-columns:1fr 1fr}
+ .right .group:nth-child(3){grid-column:1/-1}.planGrid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:760px){
+ .hero,.guide,#desk{grid-template-columns:1fr}
+ .hero-copy{padding:25px}.hero-copy>p:not(.tag){font-size:15px}.hero h2{max-width:12em}
+ #intro{padding:20px 0}.guide{padding:22px 2px;gap:19px}
+ .right{grid-template-columns:1fr;grid-column:1}.left{position:static;max-height:290px}
+ #desk{margin:15px auto 24px;gap:14px}.formHead,.sect,.formFoot{padding:16px}
+ #stats{gap:14px}.group{padding:16px}#sourceName{max-width:70vw}
+ .headnote{display:none}header .frame{min-height:66px}.brand h1{font-size:17px}.brand svg{width:28px}
+ .brand{gap:9px}.brand p{font-size:9px}.fields{grid-template-columns:1fr}.headtools button{font-size:13px}
+}
+@media(max-width:475px){#stats{grid-template-columns:1fr}.formFoot .row{flex-wrap:wrap}.formFoot button{flex:1}#openTop{min-height:34px;padding:8px}.headtools{margin-left:auto}.brand svg{display:none}.planGrid label{padding:8px}}
+#toast{position:relative;top:auto}
+#pending{max-height:220px;overflow:auto;scrollbar-width:thin}
+#composition{margin-bottom:13px}
+#outName{margin-top:9px}
+#fileName{padding-top:7px}
+#styleHelp{color:#bdd3cf}
+.formFoot{position:sticky;bottom:0;z-index:1;border-top:1px solid #46585c;box-shadow:0 -5px 14px #10151838}
+#editor input,#editor select,#editor textarea{scroll-margin-bottom:110px}
+#desk .right{scroll-padding-top:40px}
+#revision{margin-top:1px}
+input[type=number][aria-invalid=true]{border-color:#ffae9a!important}
+#profileHelp{display:block;color:var(--muted);font-size:12px;margin-top:6px;font-weight:400}
+@media(max-height:570px){.formFoot{position:static}}
+@media(max-width:760px){.formFoot{position:static}.right{order:3}.formHead h2{font-size:23px}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+<defs>
+<symbol id="openIcon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"><path d="M2.5 19V5h7l2 3h9v4M3 19l2.8-7h16l-2.5 7z"/></symbol>
+<symbol id="plusIcon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="closeIcon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M5 5l14 14M5 19L19 5"/></symbol>
+<symbol id="downloadIcon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></symbol>
+</defs></svg>
+<header><div class="frame row split">
+<div class="brand row"><svg viewBox="0 0 44 48" aria-hidden="true"><path fill="#ffb15e" d="M22 0 42 10v22L22 48 2 32V10z"/><path fill="#162026" d="m8 15 14-7 14 7v6l-14-7-14 7zm0 11 14-7 14 7v5l-14-6-14 6zM16 33l6-3 6 3-6 6z"/></svg>
+<div><h1>Commander Workshop</h1><p class="tag">JAC Commanders &nbsp;/&nbsp; Warzone 2100</p></div></div>
+<div class="row headtools"><span class="tag headnote mint"><span class="pip"></span>Offline</span><button type="button" id="openTop" hidden><svg aria-hidden="true"><use href="#openIcon"/></svg>Open pack</button></div>
+</div></header>
+<input type="file" id="file" accept=".wz" hidden>
+<div class="frame row split" id="toast" role="status" aria-live="polite" hidden><span id="statusText"></span><button class="quiet" id="dismiss" aria-label="Dismiss message"><svg aria-hidden="true"><use href="#closeIcon"/></svg></button></div>
+<main class="frame" id="intro">
+<div class="hero">
+<div class="hero-copy">
+<p class="eyebrow">Skirmish AI &nbsp; / &nbsp; 4.7.0</p>
+<h2>Build your own <em>commander.</em></h2>
+<p>Start with a commander you know. Change its priorities and give it a new name, then play against it in a local skirmish.</p>
+<canvas id="map" width="960" height="286" role="img" aria-label="Illustration of two planned routes between a base and an outpost"></canvas>
+</div>
+<div class="load">
+<div id="drop">
+<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" class="symbol" aria-hidden="true"><path d="M32 4 56 17v29L32 60 8 46V17zM8 17l24 13 24-13M32 30v30M20 11l24 13v9"/><path stroke-width="3" d="M24 36v8l-7-4"/></svg>
+<h3>Open a commander pack</h3>
+<small>Drop <code>JAC-Commanders-24.wz</code> here<br>or select a local .wz file.</small>
+<button class="strong" id="open"><svg aria-hidden="true"><use href="#openIcon"/></svg>Choose pack</button>
+</div>
+<small>Use a trusted 24-commander pack or a copy exported here. Your files stay on this device. No account or installation required.</small>
+</div></div>
+<div class="guide"><section><h3><strong>01</strong>Choose a base</h3><p>Keep its tactical style or borrow another. Your original roster stays intact.</p></section>
+<section><h3><strong>02</strong>Set priorities</h3><p>Choose a weapon family. Tune the attack wave, repairs and construction limits.</p></section>
+<section><h3><strong>03</strong>Play the copy</h3><p>Download a complete .wz pack. Enable one version at a time in Warzone.</p></section></div>
+<noscript>Open this file in a browser with JavaScript enabled. Nothing is uploaded.</noscript>
+</main>
+<main class="frame" id="desk" hidden>
+<aside class="pane left">
+<div class="leftHead"><div class="row split"><h2>Choose a base</h2><span id="originalCount" class="tag mint"></span></div>
+<input type="search" autocomplete="off" id="search" placeholder="Find a commander" aria-label="Search names, styles or profiles">
+<small>Pick a commander to copy.</small></div>
+<div id="list"></div><p id="nolist" class="small" hidden>No match. Try another name.</p>
+</aside>
+<form id="editor" class="pane" novalidate autocomplete="off">
+<div class="formHead row split wrap"><div><p class="eyebrow" id="modeLabel"></p><h2 id="title" tabindex="-1"></h2><small id="sourceName"></small></div><button type="button" id="reset" class="quiet">Reset draft</button></div>
+<div class="sect fields">
+<label><span>Commander name</span><input id="name" maxlength="20" required spellcheck="false" aria-describedby="nameHelp"></label>
+<div><div class="row split" style="margin-bottom:6px"><label for="slug">Script ID</label><button type="button" id="autoID" class="quiet" style="float:right;padding:0 3px;min-height:18px;font-size:12px;color:var(--accent)">Use name</button></div><input id="slug" required maxlength="20" spellcheck="false" aria-describedby="nameHelp"></div>
+<small class="wide" id="nameHelp">Use 3–20 characters. Names allow letters, numbers and spaces. IDs use lowercase letters only.</small>
+<label class="wide"><span>Lobby description <span id="tipCount"></span></span><textarea id="tip" maxlength="92" rows="2" required></textarea></label>
+<label><span>Tactical style</span><select id="style"></select></label>
+<label><span>Profile label</span><select id="profile"></select></label>
+<div class="wide"><small id="styleHelp"></small><small id="profileHelp">The profile label identifies the base personality. Change the tactical style and field settings to change play.</small></div>
+</div>
+<div class="sect"><fieldset><legend class="legend">Preferred weapon family</legend><div id="plans" class="planGrid"></div></fieldset>
+<p class="explain">The model favors this family when choosing an opening. MG means machine guns. The game can choose another family.</p></div>
+<div class="sect"><div class="row split"><h3>Field settings</h3><span id="delta"></span></div><div id="stats"></div></div>
+<div class="formFoot"><div id="validation" role="alert"></div>
+<div class="row split wrap"><small id="draftHint"></small><button id="commit" class="strong" type="submit">Add commander</button></div></div>
+</form>
+<aside class="pane right">
+<section class="group"><div class="row split"><h2>New commanders</h2><span id="count" class="tag mint"></span></div>
+<div id="pending"></div><small id="empty">Add your first commander using the form.</small>
+<button type="button" id="queueNew" hidden><svg aria-hidden="true"><use href="#plusIcon"/></svg>Clone this draft</button>
+</section>
+<section class="group">
+<p class="eyebrow">Complete pack</p>
+<p id="packTotal"></p><small id="composition"></small>
+<label><span>File version</span><input type="number" min="1" max="9999" id="revision" value="1"></label>
+<p id="outName"></p>
+<button id="download" class="strong" disabled><svg aria-hidden="true"><use href="#downloadIcon"/></svg>Download .wz</button>
+<small id="saveStatus"></small>
+</section>
+<section class="group"><p class="tag">Source file</p><p id="fileName"></p>
+<small>Runtime and models stay unchanged. Random can also pick your additions.</small>
+<details><summary>How to use the pack</summary>
+<p>Close Warzone. Put the new file in <code>mods/4.7.0/multiplay/</code> under your test profile. Start Warzone with <code id="launchFlag"></code> and that profile.</p>
+<p>Choose your commander in a local land skirmish. Start at tech 1. Keep only one version enabled because the packs share IDs. Keep saves with the exact pack that made them.</p></details></section>
+</aside>
+</main>
+<footer class="frame under"><span>JAC Commanders &nbsp; / &nbsp; Local workshop</span><span>Save your copy under a new filename.</span></footer>
+<dialog id="confirm"><h2 id="confirmTitle"></h2><p id="confirmText"></p><form method="dialog" class="row" style="justify-content:flex-end"><button value="no" autofocus>Cancel</button><button value="yes" id="confirmAction" class="strong">Continue</button></form></dialog>
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id);
+const root='multiplay/skirmish/';
+const rosterPath=root+'jac/roster.json';
+const common=['jac/controller.js','jac/runtime.js','jac/roster.json','jac/LICENSE.txt','jac/models/opening.json','jac/models/tactics.json'].map(s=>root+s);
+const styles='general warlord industrialist engineer scientist opportunist strategist wildcard spearhead pincer vanguard marshal sentinel warden ranger saboteur quartermaster prospector mechanic architect rocketeer gunner firebrand armorer'.split(' ');
+const profiles='general aggressor strategist gambler survivor rival'.split(' ');
+const families={MC:'MG + cannon',MR:'MG + rockets',FC:'Flamer + cannon',FR:'Flamer + rockets'};
+const traits={
+ wave:[2,16,'Wave size','Healthy units for a full wave'],
+ trucks:[2,10,'Trucks','Builder limit'],
+ pace:[40,150,'Order pace','Higher means more frequent orders'],
+ factories:[1,5,'Factories','Production building target'],
+ recover:[5,85,'Repair threshold','Recall at this health percentage'],
+ labs:[1,5,'Research labs','Research building target'],
+ reserve:[0,400,'Power reserve','Hold back power during production'],
+ towers:[0,8,'Guard towers','Defensive building target']
+};
+const reserved=new Set('random constructor prototype nullbot nb nbgen nbgeneric cobra semperfi turtle hover bonecrusher nexus'.split(' '));
+const prefix=id=>root+'jac_'+id;
+const utf=new TextEncoder(),decode=b=>new TextDecoder('utf-8',{fatal:true}).decode(b);
+const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const integer=(n,l,h)=>Number.isInteger(n)&&n>=l&&n<=h;
+const own=(a,k)=>Object.prototype.hasOwnProperty.call(a,k);
+const ensure=(value,why)=>{if(!value)throw new Error(why)};
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const bytes=x=>utf.encode(JSON.stringify(x,null,2)+'\n');
+const label=s=>s[0].toUpperCase()+s.slice(1);
+const safeId=s=>typeof s==='string'&&/^[a-z]{3,20}$/.test(s)&&!reserved.has(s);
+const crcTable=Uint32Array.from({length:256},(_,i)=>{
+ let c=i;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);return c>>>0;
+});
+function crc32(data){
+ let c=0xffffffff;for(const v of data)c=(c>>>8)^crcTable[(c^v)&255];return (c^0xffffffff)>>>0;
+}
+function pathOK(n){
+ return common.includes(n)||/^multiplay\/skirmish\/jac_[a-z]{3,20}\.(js|json)$/.test(n);
+}
+async function expand(input,size){
+ if(typeof DecompressionStream==='undefined')throw Error('Open this file in a current version of Chrome, Edge, Firefox or Safari to unpack compressed files.');
+ let stream;
+ try{stream=new DecompressionStream('deflate-raw')}catch{throw Error('This browser cannot read raw DEFLATE. Open the workshop in an updated browser.')}
+ const reader=new Blob([input]).stream().pipeThrough(stream).getReader();
+ const dest=new Uint8Array(size);let i=0;
+ for(;;){
+  const {value,done}=await reader.read();
+  if(done)break;
+  if(i+value.length>size){await reader.cancel();throw Error('Decompressed data exceeds the stated size.')}
+  dest.set(value,i);i+=value.length;
+ }
+ ensure(i===size,'Incomplete compressed entry.');
+ return dest;
+}
+async function readZip(buffer){
+ const u=new Uint8Array(buffer),v=new DataView(u.buffer,u.byteOffset,u.byteLength);
+ const b=i=>v.getUint16(i,true),d=i=>v.getUint32(i,true);
+ ensure(u.length>=22&&u.length<=4194304,'Choose a complete commander pack up to 4 MB.');
+ const end=u.length-22;
+ ensure(d(end)===0x06054b50&&!b(end+20)&&!d(end+4)&&b(end+8)===b(end+10),'Use the original .wz file or an export from this workshop.');
+ const n=b(end+10),dir=d(end+16);
+ ensure(n>=8&&n<=256&&dir+d(end+12)===end,'Invalid commander pack directory.');
+ const files=new Map(),ranges=[];let off=dir,total=0;
+ for(let i=0;i<n;i++){
+  ensure(off+46<=end&&d(off)===0x02014b50,'Incomplete archive directory.');
+  const flags=b(off+8),method=b(off+10),crc=d(off+16),packed=d(off+20),size=d(off+24);
+  const len=b(off+28),loc=d(off+42),attr=d(off+38)>>>16;
+  const next=off+46+len+b(off+30)+b(off+32);
+  ensure(next<=end&&len>0&&len<128&&b(off+34)===0&&(attr&0xf000)!==0xa000,'Invalid or linked archive entry.');
+  const encoded=u.slice(off+46,off+46+len),name=decode(encoded);
+  ensure(encoded.every(v=>v>=32&&v<127)&&pathOK(name)&&!files.has(name),'This is not a clean JAC Commanders archive. Check for unexpected, duplicated or renamed files.');
+  ensure((flags&~0x800)===0&&[0,8].includes(method),'Only standard unencrypted stored or DEFLATE entries are supported.');
+  ensure(size>0&&size<=1048576&&(total+=size)<=4194304,'Archive is too large or contains an empty file.');
+  ensure(loc+30<=dir&&d(loc)===0x04034b50&&b(loc+6)===flags&&b(loc+8)===method&&d(loc+14)===crc&&d(loc+18)===packed&&d(loc+22)===size&&b(loc+26)===len,'Inconsistent file header.');
+  const start=loc+30+len+b(loc+28),stop=start+packed;
+  ensure(stop<=dir&&same(encoded,u.subarray(loc+30,loc+30+len))&&ranges.every(([a,b])=>loc>=b||stop<=a),'Broken archive layout.');
+  ranges.push([loc,stop]);
+  const data=method===0?u.slice(start,stop):await expand(u.subarray(start,stop),size);
+  ensure(data.length===size&&crc32(data)===crc,'A file failed its integrity check. Open a fresh copy.');
+  files.set(name,data);
+  off=next;
+ }
+ ensure(off===end,'Unexpected trailing directory data.');
+ return files;
+}
+function writeZip(files){
+ // Deterministic ZIP32 with stored entries, regular files and a fixed 2026-01-01 timestamp.
+ const local=[],directory=[];let at=0,size=0;
+ for(const name of [...files.keys()].sort()){
+  const raw=files.get(name),key=utf.encode(name),crc=crc32(raw);
+  ensure(pathOK(name),'Invalid output path.');
+  const head=new Uint8Array(30+key.length),h=new DataView(head.buffer);
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,23585,true);
+  h.setUint32(14,crc,true);h.setUint32(18,raw.length,true);h.setUint32(22,raw.length,true);
+  h.setUint16(26,key.length,true);head.set(key,30);
+  const index=new Uint8Array(46+key.length),ci=new DataView(index.buffer);
+  ci.setUint32(0,0x02014b50,true);ci.setUint16(4,0x314,true);index.set(head.subarray(4,30),6);
+  ci.setUint32(38,0x81a40000,true);ci.setUint32(42,at,true);index.set(key,46);
+  local.push(head,raw);directory.push(index);size+=index.length;at+=head.length+raw.length;
+ }
+ const end=new Uint8Array(22),en=new DataView(end.buffer);
+ en.setUint32(0,0x06054b50,true);en.setUint16(8,files.size,true);en.setUint16(10,files.size,true);en.setUint32(12,size,true);en.setUint32(16,at,true);
+ return new Blob([...local,...directory,end],{type:'application/octet-stream'});
+}
+function validateProfile(c){
+ ensure(obj(c),'Invalid commander record.');
+ ensure(typeof c.name==='string'&&integer(c.name.length,3,20)&&/^[A-Za-z0-9]+(?: [A-Za-z0-9]+)*$/.test(c.name),'Use 3–20 English letters, numbers and single spaces for the name.');
+ ensure(typeof c.tip==='string'&&/^[ -~]{1,92}$/.test(c.tip)&&c.tip.trim().length>0,'Enter a lobby description in plain ASCII, up to 92 characters.');
+ ensure(profiles.includes(c.profile)&&styles.includes(c.style)&&typeof c.plan==='string'&&own(families,c.plan),'Choose a supported tactical style, profile and family.');
+ for(const [key,[min,max,title]] of Object.entries(traits))ensure(integer(c[key],min,max),title+' must be a whole number from '+min+' to '+max+'.');
+}
+function readRoster(files){
+ for(const n of common)ensure(files.has(n),'A shared controller, model or license is missing.');
+ const read=n=>{try{return JSON.parse(decode(files.get(n)))}catch{throw Error('Cannot read '+n.slice(root.length)+'.')}};
+ const roster=read(rosterPath);
+ ensure(obj(roster)&&styles.every(k=>own(roster,k)),'Use the 24-commander release or a pack you made from it.');
+ const ids=Object.keys(roster);
+ ensure(files.size===6+2*(ids.length+1),'The roster and the files in the archive disagree.');
+ const names=new Set();
+ for(const id of [...ids,'random']){
+   ensure(id==='random'||safeId(id),'The roster contains an unsupported commander ID.');
+   const script=prefix(id)+'.js',info=prefix(id)+'.json';
+   ensure(files.has(script)&&files.has(info),'A commander is missing its script or lobby entry.');
+   const ai=read(info).AI;
+   ensure(obj(ai)&&ai.js==='jac_'+id+'.js'&&typeof ai.name==='string'&&typeof ai.tip==='string'&&!names.has(ai.name.toLowerCase()),'Invalid or duplicate lobby entry.');
+   names.add(ai.name.toLowerCase());
+   const expected='const JAC_ID = "'+id+'";\ninclude("/multiplay/skirmish/jac/controller.js");';
+   ensure(decode(files.get(script)).replace(/\r\n/g,'\n').trim()===expected,'An entry point does not match the commander template.');
+   if(id!=='random'){
+      validateProfile(roster[id]);
+      ensure(ai.name==='JAC '+roster[id].name&&ai.tip===roster[id].tip,'A lobby entry does not match its commander.');
+   }
+ }
+ const controller=decode(files.get(root+'jac/controller.js'));
+ ensure(controller.includes('jacStyle(')&&controller.includes('c.style'),'This pack predates cloneable commander styles. Use the new 24-commander pack.');
+ for(const [key,ids] of [['opening','FC,FR,MC,MR'],['tactics','attack,defend,muster']]){
+   const doc=read(root+'jac/models/'+key+'.json'),m=doc?.format==='jac-game-brain/2'?doc.model:doc;
+   ensure(m?.format==='jac-game-brain/1'&&obj(m.options)&&Object.keys(m.options).sort().join(',')===ids,'The '+key+' model does not match this pack.');
+ }
+ return roster;
+}
+async function buildPack(original,roster,additions){
+ ensure(additions.length,'Add at least one commander first.');
+ const out=new Map(original),updated={...roster};
+ for(const {id,data,source}of additions){
+   ensure(safeId(id)&&!own(updated,id)&&own(roster,source),'Choose a unique commander ID.');
+   validateProfile(data);
+   updated[id]=data;
+   const template=decode(original.get(prefix(source)+'.js'));
+   const script=template.replace('const JAC_ID = "'+source+'";','const JAC_ID = "'+id+'";');
+   out.set(prefix(id)+'.js',utf.encode(script));
+   out.set(prefix(id)+'.json',bytes({AI:{js:'jac_'+id+'.js',name:'JAC '+data.name,tip:data.tip}}));
+ }
+ out.set(rosterPath,bytes(updated));
+ const blob=writeZip(out),again=await readZip(await blob.arrayBuffer()),checked=readRoster(again);
+ ensure(Object.keys(checked).length===Object.keys(roster).length+additions.length,'Output count failed.');
+ for(const [k,v] of original)if(k!==rosterPath)ensure(same(v,again.get(k)),'A source file changed. Export stopped.');
+ for(const id of Object.keys(roster))ensure(JSON.stringify(roster[id])===JSON.stringify(checked[id]),'An original commander changed. Export stopped.');
+ return blob;
+}
+
+let pack=null,roster=null,source='',pending=[],editing=-1,autoID=true,baseline='',busy=false,dirtyPack=false,packName='';
+const num=k=>$('v-'+k);
+const getPlan=()=>document.querySelector('input[name="family"]:checked')?.value;
+const slugify=s=>s.toLowerCase().replace(/[^a-z]/g,'').slice(0,20);
+const tidy=s=>s.trim().replace(/ +/g,' ');
+const readData=()=>({
+ name:tidy($('name').value),style:$('style').value,tip:$('tip').value.trim(),profile:$('profile').value,plan:getPlan(),
+ ...Object.fromEntries(Object.keys(traits).map(k=>[k,num(k).value===''?null:Number(num(k).value)]))
+});
+const draft=()=>({id:$('slug').value.trim(),source,data:readData()});
+const dirty=()=>Boolean(pack&&baseline&&JSON.stringify(draft())!==baseline);
+const version=()=>Number($('revision').value);
+const output=()=>'JAC-Commanders-custom-v'+String(version()).padStart(3,'0')+'.wz';
+function toast(text,bad=false){
+ $('statusText').textContent=text;$('toast').classList.toggle('error',bad);$('toast').hidden=false;
+}
+function clearToast(){$('toast').hidden=true;}
+function ask(title,text,action){
+ $('confirmTitle').textContent=title;$('confirmText').textContent=text;$('confirmAction').textContent=action;
+ const dialog=$('confirm');dialog.returnValue='';
+ return new Promise(done=>{dialog.addEventListener('close',()=>done(dialog.returnValue==='yes'),{once:true});dialog.showModal()});
+}
+async function allowedChange(){
+ if(busy)return false;
+ if(!dirty())return true;
+ return await ask('Discard this draft?','Changes in the form have not been added to the pack. Your saved additions will stay.','Discard draft');
+}
+const element=(tag,text,cls='')=>{const n=document.createElement(tag);n.textContent=text;n.className=cls;return n};
+function bindControls(){
+ for(const id of styles)$('style').add(new Option(label(id),id));
+ for(const id of profiles)$('profile').add(new Option(label(id),id));
+ for(const [k,name]of Object.entries(families)){
+   const box=element('label',''),radio=document.createElement('input'),txt=element('div','');
+   radio.type='radio';radio.name='family';radio.value=k;
+   txt.append(element('b',k),element('small',name));box.append(radio,txt);$('plans').append(box);
+ }
+ for(const [key,[min,max,caption,unit]]of Object.entries(traits)){
+   const box=element('div','','stat'),line=element('div','','row split'),l=element('label',caption),input=document.createElement('input'),slide=document.createElement('input');
+   input.id='v-'+key;input.type='number';input.step='1';input.min=min;input.max=max;
+   input.setAttribute('aria-describedby','help-'+key);
+   l.htmlFor=input.id;
+   slide.type='range';slide.id='s-'+key;slide.min=min;slide.max=max;slide.step='1';
+   slide.setAttribute('aria-label',caption+' slider');slide.setAttribute('aria-describedby','help-'+key);
+   const hint=element('div',unit,'small');hint.id='help-'+key;
+   slide.addEventListener('input',()=>{input.value=slide.value});
+   input.addEventListener('input',()=>{if(input.value!=='')slide.value=input.value});
+   line.append(l,input);box.append(line,slide,hint);$('stats').append(box);
+ }
+}
+function list(){
+ const query=$('search').value.toLowerCase().trim(),box=$('list');
+ box.replaceChildren();
+ for(const [id,c]of Object.entries(roster)){
+   if(query&&![id,c.name,c.style,c.profile,c.plan].join(' ').toLowerCase().includes(query))continue;
+   const button=element('button','','slot');button.type='button';button.dataset.id=id;
+   button.setAttribute('aria-pressed',String(id===source));
+   const name=element('div',c.name);name.append(element('small',c.profile+' · '+c.plan));
+   const mark=element('span',c.name.slice(0,2).toUpperCase(),'sig');mark.setAttribute('aria-hidden','true');
+   button.append(mark,name);button.addEventListener('click',async()=>{if(await allowedChange())startDraft(id)});
+   box.append(button);
+ }
+ $('nolist').hidden=box.children.length>0;
+}
+function freeName(name){
+ let n=0;
+ for(;;){
+   const suffix=' Echo'+(n?' '+String.fromCharCode(65+(n-1)%26)+(n>26?String.fromCharCode(65+Math.floor((n-1)/26)):'' ):'');
+   const x=name.slice(0,20-suffix.length).trimEnd()+suffix;
+   const slug=slugify(x);
+   if(safeId(slug)&&!own(roster,slug)&&!pending.some(item=>item.id===slug)&&!inUse(x))return x;
+   n++;
+ }
+}
+function inUse(name){
+ const x=name.toLowerCase();
+ return x==='random'||Object.values(roster).some(c=>c.name.toLowerCase()===x)||pending.some((v,i)=>i!==editing&&v.data.name.toLowerCase()===x);
+}
+function startDraft(id,index=-1,extra=null,focus=true){
+ clearToast();editing=index;source=id;
+ const c=index<0?(extra||roster[id]):pending[index].data;
+ $('name').value=index<0?freeName(c.name):c.name;
+ $('slug').value=index<0?slugify($('name').value):pending[index].id;
+ autoID=$('slug').value===slugify($('name').value);
+ $('tip').value=c.tip;$('profile').value=c.profile;$('style').value=c.style;
+ document.querySelector('input[name="family"][value="'+c.plan+'"]').checked=true;
+ for(const k of Object.keys(traits)){num(k).value=c[k];$('s-'+k).value=c[k]}
+ baseline=JSON.stringify(draft());
+ for(const b of $('list').children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
+ renderQueue();paint();
+ if(focus){$('name').focus({preventScroll:true});$('name').select();$('editor').scrollIntoView({block:'start'})}
+}
+function renderQueue(){
+ $('pending').replaceChildren();$('count').textContent=pending.length;
+ $('empty').hidden=!!pending.length;$('queueNew').hidden=editing<0;
+ pending.forEach((v,i)=>{
+   const row=element('div','','line'+(editing===i?' active':''));
+   const b=element('button',v.data.name,'open');b.type='button';
+   b.append(element('small',label(v.data.style)+' · '+v.data.plan));
+   b.setAttribute('aria-label','Edit '+v.data.name);b.setAttribute('aria-pressed',String(i===editing));
+   b.onclick=async()=>{if(i!==editing&&await allowedChange())startDraft(v.source,i)};
+   const remove=element('button','×','delete');remove.type='button';remove.setAttribute('aria-label','Remove '+v.data.name);
+   remove.onclick=async()=>{
+    if(busy||!await ask('Remove '+v.data.name+'?',i===editing&&dirty()?'This also discards unsaved changes to this commander.':'The original roster stays intact.','Remove'))return;
+    pending.splice(i,1);dirtyPack=!!pending.length;
+    if(i===editing)startDraft(source);
+    else{if(i<editing)editing--;renderQueue();paint()}
+   };
+   row.append(b,remove);$('pending').append(row);
+ });
+}
+function validate(){
+ const d=draft();validateProfile(d.data);
+ ensure(safeId(d.id),'Use 3–20 lowercase letters for a new ID. Random and built-in AI names are reserved.');
+ ensure(!own(roster,d.id)&&pending.every((v,i)=>i===editing||v.id!==d.id),'That script ID already exists. Choose another ID.');
+ ensure(!inUse(d.data.name),'That lobby name is taken. Choose another name.');
+ ensure((Object.keys(roster).length+pending.length+(editing<0?1:0))<=124,'This archive is full. Start a new pack from the original.');
+}
+function paint(){
+ if(!roster)return;
+ const current=draft(),c=current.data;
+ $('modeLabel').textContent=editing<0?'New commander':'Edit addition';
+ $('title').textContent='JAC '+(c.name||'…');
+ $('sourceName').textContent='Based on '+roster[source].name+' · jac_'+(safeId(current.id)?current.id:'…')+'.js';
+ $('styleHelp').textContent=label(c.style)+' tactics · '+roster[c.style].tip;
+ $('tipCount').textContent=$('tip').value.length+' / 92';
+ let changes=0;
+ for(const [k,[min,max,caption,desc]]of Object.entries(traits)){
+    const original=roster[source][k],v=c[k],changed=v!==original;
+    if(changed)changes++;
+    const hint=$('help-'+k);
+    hint.textContent=(changed?'From '+original+' · ':'')+(k==='wave'&&c.style==='wildcard'?'Wildcard varies each wave around this setting':desc);
+    hint.classList.toggle('changed',changed);
+    num(k).classList.toggle('bad',!integer(v,min,max));
+    num(k).setAttribute('aria-invalid',String(!integer(v,min,max)));
+ }
+ $('delta').textContent=changes===0?'Base values':changes+(changes===1?' change':' changes');
+ let problem='';try{validate()}catch(error){problem=error.message}
+ $('validation').textContent=problem;
+ $('commit').textContent=editing<0?'Add commander':'Update commander';
+ $('commit').disabled=!!problem||busy||(editing>=0&&!dirty());
+ $('draftHint').textContent=editing<0?'Your base stays unchanged.':dirty()?'Unsaved changes':'Added to this pack';
+ const cleanVersion=integer(version(),1,9999);
+ $('packTotal').textContent=(Object.keys(roster).length+pending.length)+' + Random';
+ $('composition').textContent=Object.keys(roster).length+' original · '+pending.length+' added';
+ $('outName').textContent=cleanVersion?output():'Use a version from 1 to 9999.';
+ $('launchFlag').textContent=cleanVersion?'--mod_mp='+output():'Choose a file version first.';
+ const blocked=dirty()?'Add or update your draft before downloading.':!pending.length?'Add a commander to enable download.':!cleanVersion?'Choose a whole file version.':output().toLowerCase()===packName.toLowerCase()?'Choose a different version from the source.':'';
+ $('download').disabled=!!blocked||busy;
+ $('saveStatus').textContent=blocked||'Includes all original commanders and additions.';
+}
+async function loadFile(file){
+ if(!file||busy)return;
+ if(pack&&(dirtyPack||dirty())&&!await ask('Open another pack?','This replaces your current work in this tab. Download any additions you want to keep first.','Open another pack'))return;
+ clearToast();busy=true;
+ try{
+  ensure(/\.wz$/i.test(file.name),'Choose a JAC Commanders .wz file.');
+  ensure(file.size<=4194304,'Choose a commander pack up to 4 MB.');
+  const files=await readZip(await file.arrayBuffer()),data=readRoster(files);
+  pack=files;roster=data;packName=file.name;pending=[];dirtyPack=false;
+  const ver=/-custom-v(\d{1,4})(?:\s*\(\d+\))?\.wz$/i.exec(packName);
+  $('revision').value=ver&&Number(ver[1])<9999?Number(ver[1])+1:1;
+  $('search').value='';$('fileName').textContent=packName;$('originalCount').textContent=Object.keys(roster).length;
+  $('intro').hidden=true;$('desk').hidden=false;$('openTop').hidden=false;
+  list();startDraft('warlord',-1,null,false);$('title').focus({preventScroll:true});
+ }catch(e){toast('Could not open this pack. '+e.message,true)}
+ finally{busy=false;paint()}
+}
+function choose(){$('file').value='';$('file').click()}
+$('open').onclick=$('openTop').onclick=choose;
+$('file').onchange=e=>loadFile(e.target.files[0]);
+$('dismiss').onclick=clearToast;
+window.addEventListener('dragover',event=>{event.preventDefault();document.body.classList.add('dropping')});
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dropping')});
+window.addEventListener('drop',event=>{event.preventDefault();document.body.classList.remove('dropping');void loadFile(event.dataTransfer.files[0])});
+$('search').oninput=list;
+$('autoID').onclick=()=>{autoID=true;$('slug').value=slugify($('name').value);paint()};
+$('editor').oninput=e=>{
+ if(e.target.id==='slug')autoID=false;
+ if(e.target.id==='name'&&autoID)$('slug').value=slugify($('name').value);
+ clearToast();paint();
+};
+$('editor').onchange=paint;$('revision').oninput=()=>{clearToast();paint()};
+$('reset').onclick=async()=>{if(await allowedChange())startDraft(source,editing)};
+$('queueNew').onclick=()=>{if(!busy)startDraft(source,-1,readData())};
+$('editor').onsubmit=e=>{
+ e.preventDefault();if(busy)return;
+ try{
+   validate();
+   const item=draft();
+   if(editing<0)editing=pending.push(item)-1;else pending[editing]=item;
+   const i=editing;dirtyPack=true;
+   startDraft(item.source,i,null,false);
+   toast('JAC '+item.data.name+' is ready. Add another commander or download your pack.');
+ }catch(err){toast(err.message,true)}
+};
+$('download').onclick=async()=>{
+ if(busy||$('download').disabled)return;
+ busy=true;paint();
+ try{
+   const item=output(),blob=await buildPack(pack,roster,pending);
+   const url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.href=url;a.download=item;document.body.append(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+   dirtyPack=false;
+   toast(item+' is ready. Keep one version enabled at a time.');
+ }catch(err){toast('Export stopped. '+err.message,true)}
+ finally{busy=false;paint()}
+};
+window.addEventListener('beforeunload',e=>{if(dirtyPack||dirty()){e.preventDefault();e.returnValue=''}});
+bindControls();
+
+// An original topographic diagram, drawn offline. It is not a game map.
+(function drawMap(){
+ const c=$('map').getContext('2d'),W=960,H=286;
+ function line(points,color,width=2,dash=[]){
+   c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.setLineDash(dash);c.strokeStyle=color;c.lineWidth=width;c.stroke();c.setLineDash([]);
+ }
+ const h=(x,y)=>Math.sin(x/80+y/71)*.48+Math.cos(y/51-x/83)*.39+Math.cos(x/49)*.12+Math.sin(y/19+x/38)*.05+Math.cos(x/16-y/29)*.03+.22*Math.cos(x/70+y/94);
+ const data=c.createImageData(W,H);
+ for(let i=0;i<W;i++)for(let j=0;j<H;j++){
+   const value=h(i,j),shade=Math.floor((value+1.45)*4.8)*2;
+   const n=4*(i+W*j),contour=shade!==Math.floor((h(i+1,j+1)+1.45)*4.8)*2;
+   data.data[n]=18+shade+contour*16;data.data[n+1]=31+shade+contour*23;data.data[n+2]=34+shade+contour*17;data.data[n+3]=255;
+ }
+ c.putImageData(data,0,0);
+ for(let x=0;x<W;x+=48)line([[x,0],[x,H]],'#92bac321',1);
+ for(let y=0;y<H;y+=48)line([[0,y],[W,y]],'#92bac321',1);
+ const road=[[15,247],[135,166],[246,154],[354,84],[487,93],[563,133],[718,117],[802,164],[960,164]];
+ line(road,'#11181c',16);line(road,'#758380',8);line(road,'#182326',2,[11,10]);
+ const river=[[68,-20],[147,37],[245,54],[311,120],[420,157],[477,213],[585,225],[635,304]];
+ line(river,'#213840',32);line(river,'#51818a',16);line(river,'#78a0a4',2);
+ function base(x,y,col,s){
+    c.save();c.translate(x,y);c.strokeStyle=col;c.fillStyle='#152326';c.lineWidth=4;
+    c.rotate(Math.PI/4);c.fillRect(-24,-24,48,48);c.strokeRect(-24,-24,48,48);c.rotate(-Math.PI/4);
+    c.fillStyle=col;c.fillRect(-11,-9,22,18);c.fillRect(-5,-15,10,6);c.font='bold 18px monospace';
+    c.textAlign='center';c.fillText(s,0,59);c.restore();
+ }
+ function arrow(x,y,r,col){
+    c.save();c.translate(x,y);c.rotate(r);line([[-14,-12],[0,0],[-14,12]],col,5);c.restore();
+ }
+ line([[120,185],[238,183],[341,112],[463,123],[550,163],[687,153],[767,105]],'#ffb15e',5,[15,11]);
+ line([[120,185],[212,125],[274,98],[350,33],[545,39],[694,84],[762,76]],'#ffb15e',4,[13,12]);
+ arrow(767,105,-.55,'#ffb15e');arrow(762,76,-.08,'#ffb15e');
+ base(120,184,'#ffb15e','BASE');base(843,81,'#9de4c0','OUTPOST');
+ for(const [x,y] of [[397,87],[328,65],[555,123],[678,105],[256,135]]){c.fillStyle='#d9b680';c.fillRect(x-4,y-4,8,8)}
+ c.fillStyle='#abc3c5';c.font='16px monospace';c.fillText('04 / 07',25,35);
+ c.fillText('SECTOR  12',813,256);line([[687,251],[778,251]],'#9cbbb7',2);
+ for(let i=0;i<4;i++)line([[687+i*30,246],[687+i*30,256]],'#9cbbb7',2);
+})();
+
+</script>
+</body>
+</html>

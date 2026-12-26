@@ -1,0 +1,13 @@
+dist/
+*.wz
+*.wzrp
+*.log
+__pycache__/
+.env
+.DS_Store
+*.db
+*.key
+*.pfx
+
+!downloads/JAC-Commanders-24.wz
+!downloads/JAC-Commanders-custom-v001.wz

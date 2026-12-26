@@ -1,0 +1,35 @@
+{
+  "challenge": {
+    "map": "Sk-UrbanDuel",
+    "techLevel": 1,
+    "maxPlayers": 4,
+    "powerLevel": 1,
+    "version": 2,
+    "scavengers": 0,
+    "bases": 1,
+    "alliances": 0,
+    "name": "Duel"
+  },
+  "player_0": {
+    "position": 2,
+    "team": 2,
+    "spectator": true
+  },
+  "player_1": {
+    "ai": "jac_general.js",
+    "position": 0,
+    "difficulty": "Medium",
+    "team": 0
+  },
+  "player_2": {
+    "ai": "nexus.js",
+    "position": 1,
+    "difficulty": "Medium",
+    "team": 1
+  },
+  "player_3": {
+    "closed": true,
+    "position": 3,
+    "team": 3
+  }
+}

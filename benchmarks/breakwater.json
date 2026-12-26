@@ -1,0 +1,244 @@
+{
+  "results": [
+    {
+      "map": "Urban",
+      "opening": "FR",
+      "start": 1,
+      "firstWave": {
+        "at": 235002,
+        "me": 1,
+        "mode": "attack",
+        "wave": 1,
+        "force": 5,
+        "goal": "scout"
+      },
+      "simulation_ms": 837002,
+      "winner": "Nexus",
+      "hash": "c6055d109d3d481277c347bd3659bc9d54db9e1d9c0cf2ca197abc79210aae64"
+    },
+    {
+      "map": "Chaos",
+      "opening": "MC",
+      "start": 2,
+      "firstWave": {
+        "at": 257502,
+        "me": 2,
+        "mode": "attack",
+        "wave": 1,
+        "force": 5,
+        "goal": "sighting"
+      },
+      "simulation_ms": 780002,
+      "winner": "JAC",
+      "hash": "c6055d109d3d481277c347bd3659bc9d54db9e1d9c0cf2ca197abc79210aae64"
+    }
+  ],
+  "receipts": [
+    {
+      "start": {
+        "at": 2,
+        "me": 1,
+        "version": "2.0.0",
+        "commander": "breakwater",
+        "style": "warlord",
+        "seed": 943853,
+        "inputs": {
+          "urban": 1,
+          "x": 0.328125,
+          "y": 0.0625
+        },
+        "plan": "FR",
+        "reason": "best_utility",
+        "score": 0.3297435528646517,
+        "selection": "top"
+      },
+      "orders": [
+        {
+          "at": 140002,
+          "me": 1,
+          "inputs": {
+            "ready": 0.16666666666666666,
+            "baseThreat": 0,
+            "exposure": 0,
+            "inferior": 0,
+            "committed": 0
+          },
+          "allowed": [
+            "muster"
+          ],
+          "from": "muster",
+          "action": "muster",
+          "kind": "open",
+          "score": 0.7995258146778353
+        },
+        {
+          "at": 235002,
+          "me": 1,
+          "inputs": {
+            "ready": 0.8333333333333334,
+            "baseThreat": 0,
+            "exposure": 0,
+            "inferior": 0,
+            "committed": 0
+          },
+          "allowed": [
+            "muster",
+            "attack"
+          ],
+          "from": "muster",
+          "action": "attack",
+          "kind": "switch",
+          "score": 0.598687660112452
+        },
+        {
+          "at": 640002,
+          "me": 1,
+          "inputs": {
+            "ready": 0.5,
+            "baseThreat": 0,
+            "exposure": 0,
+            "inferior": 0,
+            "committed": 1
+          },
+          "allowed": [
+            "muster"
+          ],
+          "from": "attack",
+          "action": "muster",
+          "kind": "forced",
+          "score": 0.6341355910108007
+        },
+        {
+          "at": 765002,
+          "me": 1,
+          "inputs": {
+            "ready": 0.16666666666666666,
+            "baseThreat": 1,
+            "exposure": 0,
+            "inferior": 0,
+            "committed": 0
+          },
+          "allowed": [
+            "muster",
+            "defend"
+          ],
+          "from": "muster",
+          "action": "defend",
+          "kind": "switch",
+          "score": 0.9746672967731284
+        }
+      ]
+    },
+    {
+      "start": {
+        "at": 2,
+        "me": 2,
+        "version": "2.0.0",
+        "commander": "breakwater",
+        "style": "warlord",
+        "seed": 327672,
+        "inputs": {
+          "urban": 0,
+          "x": 0.921875,
+          "y": 0.078125
+        },
+        "plan": "MC",
+        "reason": "best_utility",
+        "score": 0.5319799170027396,
+        "selection": "top"
+      },
+      "orders": [
+        {
+          "at": 142502,
+          "me": 2,
+          "inputs": {
+            "ready": 0.16666666666666666,
+            "baseThreat": 0,
+            "exposure": 0,
+            "inferior": 0,
+            "committed": 0
+          },
+          "allowed": [
+            "muster"
+          ],
+          "from": "muster",
+          "action": "muster",
+          "kind": "open",
+          "score": 0.7995258146778353
+        },
+        {
+          "at": 257502,
+          "me": 2,
+          "inputs": {
+            "ready": 0.8333333333333334,
+            "baseThreat": 0,
+            "exposure": 0,
+            "inferior": 0,
+            "committed": 0
+          },
+          "allowed": [
+            "muster",
+            "attack"
+          ],
+          "from": "muster",
+          "action": "attack",
+          "kind": "switch",
+          "score": 0.598687660112452
+        }
+      ]
+    }
+  ],
+  "standalone": {
+    "version": "2.0.0",
+    "node": "v24.22.1",
+    "seats": [
+      {
+        "id": "breakwater",
+        "seat": 1,
+        "open": "FR",
+        "tactical": [
+          [
+            140002,
+            "muster",
+            "open"
+          ],
+          [
+            235002,
+            "attack",
+            "switch"
+          ],
+          [
+            640002,
+            "muster",
+            "forced"
+          ],
+          [
+            765002,
+            "defend",
+            "switch"
+          ]
+        ]
+      },
+      {
+        "id": "breakwater",
+        "seat": 2,
+        "open": "MC",
+        "tactical": [
+          [
+            142502,
+            "muster",
+            "open"
+          ],
+          [
+            257502,
+            "attack",
+            "switch"
+          ]
+        ]
+      }
+    ],
+    "maxDifference": 0,
+    "exactScoreCount": 8,
+    "total": 8
+  }
+}

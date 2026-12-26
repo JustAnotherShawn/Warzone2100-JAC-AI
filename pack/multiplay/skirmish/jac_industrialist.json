@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_industrialist.js",
+    "name": "JAC Industrialist",
+    "tip": "Secures oil and builds extra factories."
+  }
+}

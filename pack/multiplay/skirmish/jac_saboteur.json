@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_saboteur.js",
+    "name": "JAC Saboteur",
+    "tip": "Prioritizes visible power generators over factories."
+  }
+}

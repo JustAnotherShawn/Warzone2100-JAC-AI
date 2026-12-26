@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_rocketeer.js",
+    "name": "JAC Rocketeer",
+    "tip": "Researches rocket technology and prioritizes rocket vehicles."
+  }
+}

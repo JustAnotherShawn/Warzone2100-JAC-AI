@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_opening.js",
+    "name": "JAC Opening Lab",
+    "tip": "NullBot with one JAC opening. Medium, Urban Duel or Urban Chaos."
+  }
+}

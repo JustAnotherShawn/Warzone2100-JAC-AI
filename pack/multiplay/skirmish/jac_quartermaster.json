@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_quartermaster.js",
+    "name": "JAC Quartermaster",
+    "tip": "Protects a cash reserve and replenishes construction crews first."
+  }
+}

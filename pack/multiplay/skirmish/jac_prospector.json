@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_prospector.js",
+    "name": "JAC Prospector",
+    "tip": "Sends a builder to a distant reachable oil site while others work nearby."
+  }
+}

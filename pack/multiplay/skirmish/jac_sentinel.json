@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_sentinel.js",
+    "name": "JAC Sentinel",
+    "tip": "Keeps a home guard and reacts early to threats near its base."
+  }
+}

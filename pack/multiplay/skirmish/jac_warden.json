@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_warden.js",
+    "name": "JAC Warden",
+    "tip": "Posts guards at distant oil wells and responds to raids there."
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_random.js",
+    "name": "JAC Random",
+    "tip": "Draws one commander per game. Land maps, tech 1."
+  }
+}

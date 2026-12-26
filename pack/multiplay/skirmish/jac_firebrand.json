@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_firebrand.js",
+    "name": "JAC Firebrand",
+    "tip": "Researches flamers first and closes on visible enemy builders."
+  }
+}

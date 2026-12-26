@@ -1,0 +1,7 @@
+{
+  "AI": {
+    "js": "jac_warlord.js",
+    "name": "JAC Warlord",
+    "tip": "Attacks early, then rebuilds between waves."
+  }
+}
